@@ -370,7 +370,7 @@ h1 em {
 
 @property --glow {
   syntax: "<color>";
-  inherits: false;
+  inherits: true;
   initial-value: #fff;
 }
 
@@ -432,19 +432,26 @@ h1 em {
   transition-duration: 0.04s;
 }
 
-/* One light. The mask is what the model says that key's light reaches; the colour is the session's. */
+/* One light, in two layers from the model: where that key's colour reaches, and where it is so bright
+   that it turns white (the lamp, and the shine on the cap). The colour is the session's. */
 .light {
   aspect-ratio: 1;
   opacity: 1;
-  background: radial-gradient(
-    circle at 50% 42%,
-    color-mix(in srgb, var(--glow) 30%, #fff) 0%,
-    color-mix(in srgb, var(--glow) 52%, #fff) 6%,
-    color-mix(in srgb, var(--glow) 84%, #fff) 14%,
-    var(--glow) 24%
-  );
-  mask: image-set(url("/pad/light.avif") type("image/avif"), url("/pad/light.webp") type("image/webp")) var(--sx) var(--sy) / 300% 200%;
   transition: --glow 0.35s, opacity 0.35s;
+}
+
+.light::before,
+.light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--glow);
+  mask: image-set(url("/pad/light.avif") type("image/avif"), url("/pad/light.webp") type("image/webp")) var(--sx) var(--sy) / 300% 400%;
+}
+
+.light::after {
+  background: #fff;
+  mask-position: var(--sx) var(--sw);
 }
 
 .light[data-state="off"] {
@@ -512,13 +519,13 @@ button.hit {
   position: absolute;
   width: 5cqi;
   height: auto;
-  /* Lying on the cap, so a little shorter than tall. */
-  transform: translate(-50%, -50%) scaleY(0.94);
+  /* Lying on the cap, so a little shorter than wide. */
+  transform: translate(-50%, -50%) scaleY(0.98);
   transition: transform 0.06s;
 }
 
 .hit.down svg {
-  transform: translate(-50%, calc(-50% + 0.5cqi)) scaleY(0.94);
+  transform: translate(-50%, calc(-50% + 0.5cqi)) scaleY(0.98);
 }
 
 .touch::after {

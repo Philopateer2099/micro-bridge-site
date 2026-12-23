@@ -33,7 +33,7 @@ const piece = (n: Name) => {
 const [cx, cy, cw, ch] = map.boxes.case;
 const stage = `width:${1e4 / cw}%;left:${(-100 * cx) / cw}%;top:${(-100 * cy) / ch}%`;
 const light = (i: number) =>
-  `left:${map.lights[i][0]}%;top:${map.lights[i][1]}%;width:${map.cell}%;--sx:${(i % 3) * 50}%;--sy:${Math.floor(i / 3) * 100}%`;
+  `left:${map.lights[i][0]}%;top:${map.lights[i][1]}%;width:${map.cell}%;--sx:${(i % 3) * 50}%;--sy:${(Math.floor(i / 3) * 100) / 3}%;--sw:${((Math.floor(i / 3) + 2) * 100) / 3}%`;
 const legend = (n: keyof typeof map.legends) => {
   const [x, y, w, h] = map.boxes[n];
   const [lx, ly] = map.legends[n];

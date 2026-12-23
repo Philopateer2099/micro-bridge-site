@@ -1,0 +1,52 @@
+# The look: how light in the model becomes a picture, and how the grain is taken out.
+#
+# Grain:  It was rendered as two halves: where they differ is noise, and each
+# half is averaged with the look-alike spots that the other half finds (non-local means).
+import numpy as np
+
+EXPO = 1.06   # exposure of the unlit pad
+COOL = np.array([0.965, 1.0, 1.045], np.float32)  # a cool white, like the real case
+GAIN = 7.0    # how bright the key lights are
+
+def tone(x):  # linear light -> what the screen shows, with a soft shoulder instead of blown whites
+    x = np.maximum(x * EXPO * COOL, 0); k = 0.62
+    y = np.where(x < k, x, k + (1 - k) * (1 - np.exp(-(x - k) / (1 - k))))
+    return np.where(y <= 0.0031308, y * 12.92, 1.055 * np.maximum(y, 1e-9) ** (1 / 2.4) - 0.055).astype(np.float32)
+
+def light(a, i):  # one key's light -> how much of its colour to lay over the pad, and how much white over that
+    L = a[..., 5 + i:6 + i] * GAIN
+    # Inside a key with its own lamp the neighbours' spill steps back, so six lit keys do not grey each other.
+    others = np.delete(a[..., 5:11], i, axis=-1).max(-1, keepdims=True) * GAIN
+    spill = L / (1 + 0.5 * np.maximum(others / np.maximum(L, 1e-3) - 1.5, 0))
+    colour = 1 - np.exp(-2.3 * spill)
+    hot = 0.90 * (1 - np.exp(-0.40 * np.maximum(L - 1.0, 0)))
+    shine = np.clip(a[..., 12:13] * 1.5, 0, 0.75) * np.clip(L * 1.5, 0, 1)
+    return np.concatenate([colour, 1 - (1 - hot) * (1 - shine)], -1).astype(np.float32)
+
+def box(a, r):
+    k = 2 * r + 1
+    for ax in (0, 1):
+        p = [(0, 0)] * a.ndim; p[ax] = (r, r)
+        c = np.pad(a, p, mode="edge"); s = np.zeros_like(a)
+        n = a.shape[ax]
+        for i in range(k): s += np.take(c, np.arange(i, i + n), axis=ax)
+        a = s / k
+    return a
+
+def nlm(a, b, reach=6, patch=1, k=0.55):
+    a, b = a.astype(np.float32), b.astype(np.float32)
+    v = box(((a - b) ** 2).mean(-1) / 2, 3) + 1e-9
+    H, W, _ = a.shape
+    oa, ob = np.zeros_like(a), np.zeros_like(b); wa = np.zeros((H, W, 1), np.float32); wb = wa.copy()
+    pad = lambda x: np.pad(x, [(reach, reach), (reach, reach)] + [(0, 0)] * (x.ndim - 2), mode="reflect")
+    A, B, V = pad(a), pad(b), pad(v)
+    for dy in range(-reach, reach + 1):
+        for dx in range(-reach, reach + 1):
+            if dx * dx + dy * dy > reach * reach + 1: continue
+            s = (slice(reach + dy, reach + dy + H), slice(reach + dx, reach + dx + W))
+            q, u = V[s], 1.0 / (1e-7 + k * k * (v + V[s]))
+            for x, X, y, Y, out, wt in ((a, A, b, B, ob, wb), (b, B, a, A, oa, wa)):
+                d = (((x - X[s]) ** 2).mean(-1) - (v + np.minimum(v, q))) * u
+                w = np.exp(-np.maximum(box(d, patch), 0))[..., None]
+                out += w * Y[s]; wt += w
+    return (oa / wa + ob / wb) / 2

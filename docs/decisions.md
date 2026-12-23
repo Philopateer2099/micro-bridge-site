@@ -57,3 +57,11 @@ Why: The owner found the CSS drawing not clean or realistic enough. Beside the p
 Consequence: Changing the pad's shape means editing tools/pad/pad.metal and running tools/pad/render.sh (about 10 minutes, a Mac with Swift and uv), then bun run images for the social card. Colours, captions and the example stay in the page. The pressed keys and the dial's turns load after the page. The printed words and the Codex logo of the real pad are left out on purpose. D-003's rules for clicks still hold.
 Rejected: More CSS gradients (the same flat look); a live 3D scene in the browser (hundreds of KB and a warm phone for one picture); using or tracing product photos (not ours).
 By: claude
+
+## D-008 (2026-12-23): Light the pad as a white, frosted thing in a white studio
+
+Decision: The model's case is thinner frosted plastic that light passes through, standing on a white table that only bounced light sees (the page still sees a dark desk). The camera leans 10.5 degrees and the caps are lower, so there is a gap between the rows. Each Agent Key's light is two masks: its colour, and white for the hot middle and the shine on the cap. The lamp sits at the back of the key and fades towards the front, and a neighbour's spill steps back inside a key with its own lamp. Renders are made as two halves so the grain can be measured and taken out, and AVIF files hold 10 bits a colour. The dial's pictures are cut to the dial's outline.
+Why: The first version was realistic but not clean: a gray case like concrete, fine lines in the shadows, a step where the dial's picture met the pad's, flat coloured tiles for lights, and rows that touched. The real case is white and lets light through.
+Consequence: A sharp screen loads 83 KB of pad pictures first (D-007 said 66) and 114 KB after the page. tools/pad/render.sh now also needs ffmpeg and avifenc. How light turns into colour lives in tools/pad/look.py, and changing it does not need a new render.
+Rejected: Brightening the old render (it turns flat white and keeps the lines); lighting the case ring in the page (MicroBridge does not light it on the real pad); 8-bit pictures with more grain (still visible at 3x).
+By: claude
