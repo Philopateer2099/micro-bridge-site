@@ -1,10 +1,12 @@
 ---
+import Part from "../components/Part.astro";
 import Base from "../layouts/Base.astro";
 ---
 
 <Base title="Not found · MicroBridge" description="This page does not exist." noindex>
   <section class="end">
     <div class="wrap end-in">
+      <Part name="dark" eager class="dark-key" />
       <p class="num">404</p>
       <h2>That key is <em>dark</em>.</h2>
       <p class="lede">There is no page here. A dark key does nothing either.</p>

@@ -7,6 +7,11 @@ struct Params {
   var tilt: Float, dist: Float, viewW: Float, cx: Float, cy: Float
   var dial: Float, press: Float
   var x0: UInt32, y0: UInt32, fullW: UInt32, fullH: UInt32
+  var gw: Int32 = 4, gh: Int32 = 4, small: Int32 = 0
+  var hx: Float = 53, hy: Float = 53, cr: Float = 13.5, px: Float = 45, py: Float = 45, pr: Float = 5
+  var zb: Float = -13, desk: Float = -21
+  typealias G = Int32
+  var grid: (G, G, G, G, G, G, G, G, G, G, G, G, G, G, G, G) = (20, 0, 1, 21, 2, 3, 4, 5, 10, 11, 12, 13, 22, 15, 15, 14)
 }
 let a = CommandLine.arguments
 let env = ProcessInfo.processInfo.environment
@@ -27,6 +32,15 @@ memset(buf.contents(), 0, buf.length)
 var p = Params(width: UInt32(w), height: UInt32(h), spp: 4, pass: 0,
   tilt: num("TILT", 10.5) * .pi / 180, dist: num("DIST", 900), viewW: num("VIEW", 134), cx: num("CX", 0), cy: num("CY", -0.5),
   dial: dial, press: num("PRESS", 0), x0: UInt32(win[0]), y0: UInt32(win[1]), fullW: UInt32(full), fullH: UInt32(fullH))
+// CELLS="0 1 2/3 4 5": a small piece of the pad in a case of its own, rows from the back (see cellAt for the numbers).
+if let cells = env["CELLS"] {
+  let rows = cells.split(separator: "/").map { $0.split(separator: " ").map { Int32($0)! } }
+  p.gw = Int32(rows[0].count); p.gh = Int32(rows.count); p.small = 1
+  withUnsafeMutableBytes(of: &p.grid) { b in for (i, v) in rows.joined().enumerated() { b.bindMemory(to: Int32.self)[i] = v } }
+  p.px = Float(p.gw) * 9.5 + num("PLATE", 1.6); p.py = Float(p.gh) * 9.5 + num("PLATE", 1.6); p.pr = num("PLATE_R", 4.6)
+  p.hx = p.px + num("RIM", 3.7); p.hy = p.py + num("RIM", 3.7); p.cr = num("CASE_R", 8.4)
+  p.zb = num("BOTTOM", -9); p.desk = p.zb - 0.6
+}
 let start = Date()
 let passes = max(2, samples / 8 * 2)
 for i in 0..<passes {

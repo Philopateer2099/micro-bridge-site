@@ -5,10 +5,11 @@
 # dial-*.raw 36 turns of the dial   -> public/pad/dial.*   (loaded after the page)
 # light.* is one sheet of see-through masks: two rows of colour (CSS fills them with the session's
 # colour), then two rows of white, for the hot middle and the shine on the cap.
-import json, math, os, subprocess, sys
+import json, math, os, sys
 import numpy as np
 from PIL import Image
 from look import EXPO, light, nlm, tone
+from look import save as write
 
 work, site, parts = sys.argv[1], sys.argv[2], sys.argv[3:] or ["rest", "light", "down", "dial"]
 out = os.path.join(site, "public/pad"); os.makedirs(out, exist_ok=True)
@@ -59,21 +60,7 @@ def picture(raw, e):
     al = cov + (1 - cov) * shade
     return np.clip(np.concatenate([pad * cov / np.maximum(al, 1e-4), al], -1), 0, 1)
 
-def save(arr, name, q, qa, size=None):
-    h, w = arr.shape[:2]
-    if size:  # shrink with the see-through part weighed in, so edges stay clean
-        pre = np.concatenate([arr[..., :3] * arr[..., 3:], arr[..., 3:]], -1)
-        ch = [np.asarray(Image.fromarray(pre[..., c].astype(np.float32), "F").resize((size, size), Image.LANCZOS)) for c in range(4)]
-        arr = np.clip(np.stack(ch, -1), 0, 1); arr[..., :3] = np.clip(arr[..., :3] / np.maximum(arr[..., 3:], 1e-4), 0, 1); h = w = size
-    # AVIF gets 10 bits a colour, so slow gradients do not band. WebP has 8: it gets half a step of grain instead.
-    png = f"{work}/{name}.png"
-    raw = (arr * 65535 + 0.5).astype("<u2").tobytes()
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba64le", "-s", f"{w}x{h}", "-i", "-", png], input=raw, check=True)
-    subprocess.run(["avifenc", "-d", "10", "-y", "444", "-q", str(q), "--qalpha", str(qa), "-s", "3", "-j", "8", png, f"{out}/{name}.avif"], check=True, stdout=subprocess.DEVNULL)
-    g = np.random.default_rng(1); grain = g.random(arr.shape, np.float32) - 0.5
-    grain[(arr <= 0) | (arr >= 1)] = 0
-    Image.fromarray((arr * 255 + grain).round().clip(0, 255).astype(np.uint8), "RGBA").save(f"{out}/{name}.webp", quality=min(q + 14, 92), alpha_quality=qa, method=6)
-    print(name, f"{w}x{h}", *(f"{x} {os.path.getsize(f'{out}/{name}.{x}') / 1024:.0f} KB" for x in ("avif", "webp")), flush=True)
+def save(arr, name, q, qa, size=None): write(arr, f"{work}/{name}", f"{out}/{name}", q, qa, size)
 
 KEYS = [(-9.5, 28.5), (9.5, 28.5), (-28.5, 9.5), (-9.5, 9.5), (9.5, 9.5), (28.5, 9.5)]
 ACTS = {"fast": (-28.5, -9.5), "approve": (-9.5, -9.5), "decline": (9.5, -9.5), "fork": (28.5, -9.5), "mic": (0, -28.5), "send": (28.5, -28.5)}

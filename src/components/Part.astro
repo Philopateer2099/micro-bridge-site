@@ -1,0 +1,25 @@
+---
+// A small piece of the pad in a case of its own (tools/pad/parts.py), with the icons on its keys.
+// Decoration: the words next to it say the same thing.
+import map from "../parts-map.json";
+import { icon, type Icon } from "../icons";
+type Name = keyof typeof map;
+interface Props {
+  name: Name;
+  eager?: boolean;
+  class?: string;
+}
+const { name, eager = false, class: extra } = Astro.props;
+const { w, h, mm, icons } = map[name];
+// An icon is 5.3 mm wide on the key.
+const size = ((5.3 / mm) * 100).toFixed(2);
+---
+
+<span class:list={["part", extra]} style={`--r:${(w / h).toFixed(4)}`} aria-hidden="true">
+  <picture>
+    <source type="image/avif" srcset={`/pad/parts/${name}.avif`} />
+    <img src={`/pad/parts/${name}.webp`} width={w} height={h} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable="false" />
+  </picture>
+  <Fragment set:html={(icons as [Icon, number, number][]).map(([n, x, y]) => icon(n, `left:${x}%;top:${y}%;width:${size}%`)).join("")} />
+  <slot />
+</span>

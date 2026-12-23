@@ -1,5 +1,6 @@
 ---
 import Pad from "../components/Pad.astro";
+import Part from "../components/Part.astro";
 import Base from "../layouts/Base.astro";
 import { doc, SITE } from "../site";
 
@@ -10,18 +11,19 @@ const lights = [
   ["green", "Green", "Done, and you have not looked yet."],
   ["red", "Red", "The turn failed."],
   ["pulse", "Slow pulse", "The session on screen in the Claude app."],
-];
+] as const;
 
+// The part of the pad each card is about, then its words.
 const controls = [
-  ["Agent Keys", "One per session", "A session takes a key the first time it does something, in the Claude app or in a terminal. A tap clears green or red and shows that session in the Claude app. In a terminal it brings the terminal forward, not the exact tab. Hold a key to forget its session."],
-  ["Yes, No", "Answer without the mouse", "Press the session’s next-step button: “Allow once”, “Deny”, or a question card’s Next, Submit or Skip. In a terminal: Return or Esc."],
-  ["Dial", "Question cards", "Turn to move between answers, press to tick or submit. Elsewhere it is Up, Down and Return. Hold it to open the config file."],
-  ["Stick", "Move around", "Permission mode, previous and next session, the sidebar. Up and down can scroll what is under the pointer, and left and right move the pointer between panes."],
-  ["Fast, Fork, Send", "One press each", "Fast types /fast. Fork types /branch or starts a new chat. Send sends the message."],
-  ["Mic", "Hold to talk", "The wide key is push to talk."],
-  ["Six keys, more sessions", "The urgent ones win", "The six most urgent sessions hold the keys: needs you first, then done or failed, then working, then idle. The session on screen keeps its key."],
-  ["Pins and memory", "Keys stay put", "Pin a session and it keeps its key, however urgent the others are. A session that ended keeps its key, and a tap opens it again. Keys survive a restart."],
-];
+  ["agents", "Agent Keys", "One per session", "A session takes a key the first time it does something, in the Claude app or in a terminal. A tap clears green or red and shows that session in the Claude app. In a terminal it brings the terminal forward, not the exact tab. Hold a key to forget its session."],
+  ["yesno", "Yes, No", "Answer without the mouse", "Press the session’s next-step button: “Allow once”, “Deny”, or a question card’s Next, Submit or Skip. In a terminal: Return or Esc."],
+  ["dial", "Dial", "Question cards", "Turn to move between answers, press to tick or submit. Elsewhere it is Up, Down and Return. Hold it to open the config file."],
+  ["stick", "Stick", "Move around", "Permission mode, previous and next session, the sidebar. Up and down can scroll what is under the pointer, and left and right move the pointer between panes."],
+  ["three", "Fast, Fork, Send", "One press each", "Fast types /fast. Fork types /branch or starts a new chat. Send sends the message."],
+  ["mic", "Mic", "Hold to talk", "The wide key is push to talk."],
+  ["six", "Six keys, more sessions", "The urgent ones win", "The six most urgent sessions hold the keys: needs you first, then done or failed, then working, then idle. The session on screen keeps its key."],
+  ["key-green", "Pins and memory", "Keys stay put", "Pin a session and it keeps its key, however urgent the others are. A session that ended keeps its key, and a tap opens it again. Keys survive a restart."],
+] as const;
 
 // The fourth part is a command only some people need, with the words that say when.
 const steps: [string, string, string, [string, string]?][] = [
@@ -100,7 +102,7 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
       <ul class="lights">
         {lights.map(([c, name, text]) => (
           <li>
-            <i class:list={["lamp", { pulse: c === "pulse" }]} style={`--c: var(--l-${c === "pulse" ? "white" : c})`}></i>
+            {c === "pulse" ? <i class="lamp pulse"><Part name="key-off" /><Part name="key-blue" /></i> : <i class="lamp"><Part name={`key-${c}`} /></i>}
             <div><b>{name}</b><span>{text}</span></div>
           </li>
         ))}
@@ -116,8 +118,11 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
         <h2>Every key, the dial and the stick do <em>something useful</em>.</h2>
       </header>
       <div class="cards">
-        {controls.map(([what, title, text]) => (
+        {controls.map(([part, what, title, text]) => (
           <article class="card">
+            <div class="card-pic">
+              <Part name={part}>{part === "key-green" && <i class="pin"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5.2 1.5h5.6l-.6 4.6 2.3 2.2v1.4H8.7V14L8 15.2 7.3 14V9.7H3.5V8.3l2.3-2.2z" /></svg></i>}</Part>
+            </div>
             <p class="tag">{what}</p>
             <h3>{title}</h3>
             <p>{text}</p>
@@ -190,11 +195,27 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
         <h2>A small daemon between Claude Code <em>and the pad</em>.</h2>
       </header>
       <ol class="flow">
-        <li class="node"><b>Claude Code</b><p>Runs a hook on each event: a prompt, a tool call, a permission request, the end of a turn.</p></li>
-        <li class="wire" aria-hidden="true"><span>hook, socket</span></li>
-        <li class="node core"><b>MicroBridge</b><p>Gives each session a key and a light. Turns a press into a key typed or a button pressed in the app in front.</p></li>
-        <li class="wire" aria-hidden="true"><span>USB HID</span></li>
-        <li class="node"><b>Codex Micro</b><p>Shows the lights. Sends its keys, dial and stick back.</p></li>
+        <li class="node">
+          <div class="node-pic">
+            <div class="chat" aria-hidden="true">
+              <p class="you">fix the flaky tests</p>
+              <p><i></i>Read 4 files</p>
+              <p class="ask"><i></i>Edit retry.ts?</p>
+              <p class="answers"><b>Allow once</b><span>Deny</span></p>
+            </div>
+          </div>
+          <b>Claude Code</b><p>Runs a hook on each event: a prompt, a tool call, a permission request, the end of a turn.</p>
+        </li>
+        <li class="wire" aria-hidden="true"><span class="to">events</span><small>hook, socket</small><span class="fro">your answer</span></li>
+        <li class="node core">
+          <div class="node-pic"><Part name="logo" /></div>
+          <b>MicroBridge</b><p>Gives each session a key and a light. Turns a press into a key typed or a button pressed in the app in front.</p>
+        </li>
+        <li class="wire" aria-hidden="true"><span class="to">lights</span><small>USB HID</small><span class="fro">your press</span></li>
+        <li class="node">
+          <div class="node-pic"><Part name="pad" /></div>
+          <b>Codex Micro</b><p>Shows the lights. Sends its keys, dial and stick back.</p>
+        </li>
       </ol>
       <p class="aside">
         Swift, no third-party code at run time. The hook reports and exits without printing anything, so tool calls are not slowed down.

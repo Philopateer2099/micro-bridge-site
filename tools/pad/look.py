@@ -2,7 +2,9 @@
 #
 # Grain:  It was rendered as two halves: where they differ is noise, and each
 # half is averaged with the look-alike spots that the other half finds (non-local means).
+import os, subprocess
 import numpy as np
+from PIL import Image
 
 EXPO = 1.06   # exposure of the unlit pad
 COOL = np.array([0.965, 1.0, 1.045], np.float32)  # a cool white, like the real case
@@ -50,3 +52,19 @@ def nlm(a, b, reach=6, patch=1, k=0.55):
                 w = np.exp(-np.maximum(box(d, patch), 0))[..., None]
                 out += w * Y[s]; wt += w
     return (oa / wa + ob / wb) / 2
+
+def save(arr, tmp, to, q, qa, size=None):  # to.avif and to.webp; tmp.png is left behind
+    h, w = arr.shape[:2]
+    if size:  # shrink with the see-through part weighed in, so edges stay clean
+        pre = np.concatenate([arr[..., :3] * arr[..., 3:], arr[..., 3:]], -1)
+        ch = [np.asarray(Image.fromarray(pre[..., c].astype(np.float32), "F").resize((size, size), Image.LANCZOS)) for c in range(4)]
+        arr = np.clip(np.stack(ch, -1), 0, 1); arr[..., :3] = np.clip(arr[..., :3] / np.maximum(arr[..., 3:], 1e-4), 0, 1); h = w = size
+    # AVIF gets 10 bits a colour, so slow gradients do not band. WebP has 8: it gets half a step of grain instead.
+    png = f"{tmp}.png"
+    raw = (arr * 65535 + 0.5).astype("<u2").tobytes()
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba64le", "-s", f"{w}x{h}", "-i", "-", png], input=raw, check=True)
+    subprocess.run(["avifenc", "-d", "10", "-y", "444", "-q", str(q), "--qalpha", str(qa), "-s", "3", "-j", "8", png, f"{to}.avif"], check=True, stdout=subprocess.DEVNULL)
+    g = np.random.default_rng(1); grain = g.random(arr.shape, np.float32) - 0.5
+    grain[(arr <= 0) | (arr >= 1)] = 0
+    Image.fromarray((arr * 255 + grain).round().clip(0, 255).astype(np.uint8), "RGBA").save(f"{to}.webp", quality=min(q + 14, 92), alpha_quality=qa, method=6)
+    print(os.path.basename(to), f"{w}x{h}", *(f"{x} {os.path.getsize(f'{to}.{x}') / 1024:.0f} KB" for x in ("avif", "webp")), flush=True)

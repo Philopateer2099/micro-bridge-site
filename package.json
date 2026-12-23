@@ -12,7 +12,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "images": "node scripts/images.mjs",
-    "deploy": "astro build && wrangler deploy"
+    "deploy": "astro build && node scripts/deploy.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.6",

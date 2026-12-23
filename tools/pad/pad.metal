@@ -9,9 +9,12 @@ struct Params {
   float dial;                        // the dial's turn, in radians
   float press;                       // how far everything that moves is pushed down, in mm
   uint x0, y0, fullW, fullH;         // the window of the full picture this render covers
+  int gw, gh, small;                 // cells across and down; small: a piece of the pad in a case of its own
+  float hx, hy, cr, px, py, pr;      // half sizes and corners of the case and of the circuit board
+  float zb, desk;                    // the bottom of the case, and the desk
+  int grid[16];                      // what is in each cell, row by row from the back
 };
 
-constant float DESK = -21.0;
 constant float PITCH = 19.0;
 
 enum Mat { WHITE, PLATE, BLACK, RUBBER, DIALM, STEEL, HOUSING, STEM, CORE, FOOT, CHIP, DESKM };
@@ -49,59 +52,64 @@ inline float capClear(float3 p) {
   return smax(o, -in, 0.25);
 }
 
-// The 4 by 4 grid. Each thing stays inside its own cell, so a point only has to look at one cell
-// and at how far the next cell is. 0-5 clear keys, 10-14 white keys, 15 the wide key, 20 dial, 21 stick, 22 nothing.
-constant int GRID[16] = { 20, 0, 1, 21,  2, 3, 4, 5,  10, 11, 12, 13,  22, 15, 15, 14 };
+// The grid (4 by 4 on the whole pad). Each thing stays inside its own cell, so a point only has to look at one
+// cell and at how far the next cell is. 0-5 clear keys, 10-14 white keys, 15 the wide key (two cells), 20 dial, 21 stick, 22 nothing.
 struct Cell { int id; float3 q; float next; };
-inline Cell cellAt(float3 p) {
-  float2 g = clamp(floor(float2(p.x / PITCH + 2, 2 - p.y / PITCH)), 0.0, 3.0);
-  int id = GRID[int(g.y) * 4 + int(g.x)];
-  float2 c = float2((g.x - 1.5) * PITCH, (1.5 - g.y) * PITCH), h = float2(PITCH * 0.5);
-  float l = g.x > 0 ? 1.0 : 0.0, r = g.x < 3 ? 1.0 : 0.0;
-  if (id == 15) { c.x = 0; h.x = PITCH; }
+inline Cell cellAt(float3 p, constant Params& P) {
+  float2 G = float2(P.gw, P.gh);
+  float2 g = clamp(floor(float2(p.x / PITCH + G.x * 0.5, G.y * 0.5 - p.y / PITCH)), 0.0, G - 1.0);
+  int n0 = int(g.y) * P.gw + int(g.x), id = P.grid[n0];
+  float2 c = float2((g.x - (G.x - 1) * 0.5) * PITCH, ((G.y - 1) * 0.5 - g.y) * PITCH), h = float2(PITCH * 0.5);
+  float l = g.x > 0 ? 1.0 : 0.0, r = g.x < G.x - 1 ? 1.0 : 0.0;
+  if (id == 15) {
+    bool second = g.x > 0 && P.grid[n0 - 1] == 15;
+    c.x += second ? -PITCH * 0.5 : PITCH * 0.5; h.x = PITCH;
+    l = (second ? g.x > 1 : g.x > 0) ? 1.0 : 0.0; r = (second ? g.x < G.x - 1 : g.x < G.x - 2) ? 1.0 : 0.0;
+  }
   float2 q = p.xy - c;
   float n = 1e9;
   if (l > 0) n = min(n, abs(q.x + h.x)); if (r > 0) n = min(n, abs(h.x - q.x));
-  if (g.y > 0) n = min(n, abs(h.y - q.y)); if (g.y < 3) n = min(n, abs(q.y + h.y));
+  if (g.y > 0) n = min(n, abs(h.y - q.y)); if (g.y < G.y - 1) n = min(n, abs(q.y + h.y));
   return { id, float3(q, p.z), n + 0.42 };
 }
 
 struct Hit { float d; int m; };
 inline void put(thread Hit& h, float d, int m) { if (d < h.d) { h.d = d; h.m = m; } }
 
-inline float caseShape(float3 p) {
-  float r2 = rect(p.xy, float2(53), 13.5);
-  float d = prism(r2, p.z, -13.0, 2.4, 1.3);
+inline float caseShape(float3 p, constant Params& P) {
+  float r2 = rect(p.xy, float2(P.hx, P.hy), P.cr);
+  float d = prism(r2, p.z, P.zb, 2.4, P.small ? 1.1 : 1.3);
   // the seam between the two halves
-  d = smax(d, -(length(float2(r2, p.z + 6.2)) - 0.45), 0.3);
+  if (!P.small) d = smax(d, -(length(float2(r2, p.z + 6.2)) - 0.45), 0.3);
   // the well the circuit board sits in
-  float well = prism(rect(p.xy, float2(45.3), 5.3), p.z, -10.0, 20.0, 0.5);
+  float well = prism(rect(p.xy, float2(P.px, P.py) + 0.3, P.pr + 0.3), p.z, P.zb + 3.0, 20.0, 0.5);
   return smax(d, -well, 0.6);
 }
 
 inline float clearCaps(float3 p, constant Params& P) {
   p.z += P.press;
-  float b = length(max(abs(p - float3(0, 19, 7.9)) - float3(37.6, 18.6, 3.4), 0.0));
+  float b = P.small ? length(max(abs(p - float3(0, 0, 7.9)) - float3(P.gw * 9.5 - 0.4, P.gh * 9.5 - 0.4, 3.4), 0.0))
+                    : length(max(abs(p - float3(0, 19, 7.9)) - float3(37.6, 18.6, 3.4), 0.0));
   if (b > 1.0) return b;
-  Cell c = cellAt(p);
+  Cell c = cellAt(p, P);
   if (c.id > 5) return max(c.next, b);
   return min(capClear(c.q), c.next);
 }
 
 Hit solids(float3 p, constant Params& P) {
   Hit h = { 1e9, DESKM };
-  put(h, p.z - DESK, DESKM);
+  put(h, p.z - P.desk, DESKM);
   if (p.z > 17.5) { put(h, p.z - 16.5, WHITE); return h; }
-  put(h, prism(rect(p.xy, float2(45.0), 5.0), p.z, -1.6, 0.0, 0.12), PLATE);
+  put(h, prism(rect(p.xy, float2(P.px, P.py), P.pr), p.z, -1.6, 0.0, 0.12), PLATE);
   if (p.z < 1.0) {
-    put(h, prism(rect(p.xy, float2(43.0), 4.0), p.z, -9.6, -1.6, 0.4), CORE);
-    put(h, prism(length(p.xy) - 39.0, p.z, DESK, -13.02, 0.6), FOOT);
+    put(h, prism(rect(p.xy, float2(P.px, P.py) - 2.0, max(P.pr - 1.0, 0.5)), p.z, P.zb + 3.4, -1.6, 0.4), CORE);
+    if (!P.small) put(h, prism(length(p.xy) - 39.0, p.z, P.desk, -13.02, 0.6), FOOT);
   }
   // the grid: keys, dial, stick
-  float gb = length(max(abs(p - float3(0, 0, 8)) - float3(37.7, 37.7, 8.1), 0.0));
+  float gb = length(max(abs(p - float3(0, 0, 8)) - float3(P.gw * 9.5 - 0.3, P.gh * 9.5 - 0.3, 8.1), 0.0));
   if (gb > 1.0) put(h, gb, WHITE);
   else {
-    Cell c = cellAt(p);
+    Cell c = cellAt(p, P);
     float3 q = c.q;
     put(h, c.next, WHITE);
     if (c.id < 6) {
@@ -136,7 +144,7 @@ Hit solids(float3 p, constant Params& P) {
       put(h, smin(cap, prism(bar, q.z, 12.0, 13.38, 0.1), 0.25), RUBBER);
     }
   }
-  { // screws: black socket heads
+  if (!P.small) { // screws: black socket heads
     float3 q = float3(abs(p.xy) - float2(39.3, 38.4), p.z);
     float bb = length(max(abs(q - float3(0, 0, 1.6)) - float3(2.6, 2.6, 1.7), 0.0));
     if (bb > 0.6) put(h, bb, BLACK);
@@ -147,7 +155,7 @@ Hit solids(float3 p, constant Params& P) {
       put(h, max(d, -prism(hex, q.z, 1.4, 5.0, 0.02)), BLACK);
     }
   }
-  { // three status lights on the board, not lit
+  if (!P.small) { // three status lights on the board, not lit
     float3 q = p - float3(-38.4, -29.5, 0);
     q.y -= 3.3 * clamp(round(q.y / 3.3), -1.0, 1.0);
     put(h, prism(rect(q.xy, float2(1.45, 0.72), 0.1), q.z, 0.0, 0.6, 0.08), CHIP);
@@ -157,7 +165,7 @@ Hit solids(float3 p, constant Params& P) {
 
 // ---------- materials ----------
 struct Surf { float3 albedo; float rough; float f0; bool metal; };
-Surf surface(int id, float3 p) {
+Surf surface(int id, float3 p, constant Params& P) {
   Surf s = { float3(0.8), 0.4, 0.04, false };
   int m = id % 100;
   bool alt = id >= 1000;
@@ -166,6 +174,7 @@ Surf surface(int id, float3 p) {
     case DIALM: s.albedo = float3(0.85, 0.855, 0.86); s.rough = 0.34; break;
     case PLATE: {
       s.albedo = float3(0.79, 0.80, 0.815); s.rough = 0.2;
+      if (P.small) break;
       float e = rect(p.xy, float2(43.2), 3.6);
       if (abs(e) < 0.13) s.albedo *= 0.84;
       float2 q = p.xy - float2(-28.5, -28.5); float r = length(q);
@@ -183,7 +192,7 @@ Surf surface(int id, float3 p) {
     case RUBBER: s.albedo = float3(0.009); s.rough = 0.55; s.f0 = 0.022; break;
     case STEEL: {
       s.albedo = float3(0.62, 0.62, 0.61); s.rough = 0.4; s.metal = true;
-      float2 q = abs(p.xy - float2(28.5, 28.5));
+      float2 q = abs(cellAt(p, P).q.xy);
       float edge = max(q.x, q.y), along = min(q.x, q.y);
       if (edge > 7.9 && fract(along / 2.9 + 0.25) < 0.5 && along < 6.0) { s.albedo = float3(0.02); s.metal = false; }
       if (p.z < 3.6) { s.albedo *= 0.35; }
@@ -231,7 +240,7 @@ float3 room(float3 d, bool withKey) {
 
 // The table is white to every ray but the camera's own: the frosted case gets light from below, as it
 // does in a studio, while the page still sees a dark desk. Right under the pad there is less of it.
-inline float3 table(float2 p) { return float3(1.85, 1.885, 1.95) * (0.16 + 0.84 * smoothstep(-13.0, 15.0, rect(p, float2(53), 13.5))); }
+inline float3 table(float2 p, constant Params& P) { return (P.small ? 0.78 : 1.0) * float3(1.85, 1.885, 1.95) * (0.16 + 0.84 * smoothstep(-13.0, 15.0, rect(p, float2(P.hx, P.hy), P.cr))); }
 
 // ---------- tracing ----------
 constant float EPS = 0.012;
@@ -241,7 +250,7 @@ bool open(float3 p, float3 d, constant Params& P) {
   for (int i = 0; i < 90; i++) {
     float3 q = p + d * t;
     if (q.z > 17.45) return true;
-    float e = min(solids(q, P).d, min(clearCaps(q, P), caseShape(q)));
+    float e = min(solids(q, P).d, min(clearCaps(q, P), caseShape(q, P)));
     if (e < EPS * 0.4) return false;
     t += e * 0.95;
   }
@@ -264,7 +273,7 @@ inline float fresnel(float c, float eta) { // eta = n1 / n2
   float a = (eta * c - t) / (eta * c + t), b = (c - eta * t) / (c + eta * t);
   return 0.5 * (a * a + b * b);
 }
-inline float medium(float3 p, int k, constant Params& P) { return k == 1 ? clearCaps(p, P) : caseShape(p); }
+inline float medium(float3 p, int k, constant Params& P) { return k == 1 ? clearCaps(p, P) : caseShape(p, P); }
 inline float3 normalOf(float3 p, int k, constant Params& P) {
   const float2 e = float2(1, -1) * 0.02;
   #define F(q) (k == 0 ? solids(q, P).d : medium(q, k, P))
@@ -299,9 +308,9 @@ kernel void trace(constant Params& P [[buffer(0)]], device float* out [[buffer(1
       float t = 0; int hit = -1, kind = 0; bool gone = false, scattered = false;
       for (int i = 0; i < 160; i++) {
         float3 p = ro + rd * t;
-        if (in == 0 && ((p.z > 17.45 && rd.z > 0) || p.z < DESK - 1)) { gone = true; break; }
+        if (in == 0 && ((p.z > 17.45 && rd.z > 0) || p.z < P.desk - 1)) { gone = true; break; }
         Hit h = solids(p, P);
-        float a = clearCaps(p, P), c = caseShape(p);
+        float a = clearCaps(p, P), c = caseShape(p, P);
         float d = h.d; hit = h.m; kind = 0;
         if (in == 1) a = -a; else if (in == 2) c = -c;
         if (a < d) { d = a; kind = 1; }
@@ -322,20 +331,20 @@ kernel void trace(constant Params& P [[buffer(0)]], device float* out [[buffer(1
         if (m == HOUSING) {
           // The clear switch housing carries the light up from an LED at its back edge.
           int k = hit / 100 - 1;
-          float2 q = cellAt(ro).q.xy;
+          float2 q = cellAt(ro, P).q.xy;
           float e = ro.z > 4.2 ? 0.085 + 2.7 * exp(-length_squared((q - float2(0, 4.3)) * float2(0.72, 1.0)) / 7.0) : 0.12 * ro.z / 4.2;
           acc[5 + k] += min((thr.x + thr.y + thr.z) / 3, 4.0) * e;
         }
         if (m == STEM) {
           // The stem is clear too: it takes up some of the light around it.
-          Cell c = cellAt(ro);
+          Cell c = cellAt(ro, P);
           acc[5 + c.id] += min((thr.x + thr.y + thr.z) / 3, 4.0) * (hit >= 1000 ? 0.30 : 0.20);
         }
-        if (m == DESKM && !first && !onDesk) { L += thr * table(ro.xy); break; }
+        if (m == DESKM && !first && !onDesk) { L += thr * table(ro.xy, P); break; }
         float3 nn = normalOf(ro, 0, P); bool diffuse = false;
         if (dot(nn, rd) > 0) nn = -nn;
         if (m == DESKM && first) { onDesk = true; }
-        Surf f = surface(hit, ro);
+        Surf f = surface(hit, ro, P);
         float3 h = ggx(nn, f.rough, r);
         float c = saturate(-dot(rd, h));
         if (f.metal) {

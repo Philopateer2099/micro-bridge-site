@@ -65,3 +65,19 @@ Why: The first version was realistic but not clean: a gray case like concrete, f
 Consequence: A sharp screen loads 83 KB of pad pictures first (D-007 said 66) and 114 KB after the page. tools/pad/render.sh now also needs ffmpeg and avifenc. How light turns into colour lives in tools/pad/look.py, and changing it does not need a new render.
 Rejected: Brightening the old render (it turns flat white and keeps the lines); lighting the case ring in the page (MicroBridge does not light it on the real pad); 8-bit pictures with more grain (still visible at 3x).
 By: claude
+
+## D-009 (2026-12-23): Show each part with a small piece of the same pad
+
+Decision: The light samples, the control cards, the 404 page and the how-it-works boxes use small pieces of the pad: one to six cells in a small frosted case of their own, from the same model, camera and light as the pad on top. tools/pad/parts.py lists them and renders them. The lights are baked into these pictures with the page's own colours; the icons on the keys stay vector (src/components/Part.astro). In the how-it-works drawing every link has one arrow each way. On the 404 page the key stands in a dark room.
+Why: The samples still had the look of the old drawn pad, the cards were eight blocks of text, and the drawing did not show that it goes both ways.
+Consequence: These pictures load as the reader gets near them: 136 KB in all, none of it needed for the top of the page. Changing a light's colour in site.css means running tools/pad/render.sh with parts too. Every picture has its size before it loads, so the page does not move.
+Rejected: Square cuts out of the big picture (neighbouring keys show at the edges); the light masks of the top pad with CSS colours (a second set of masks for one small key each); a key without its case (a clear key on a dark card is hard to see).
+By: claude
+
+## D-010 (2026-12-23): Deploy in two steps, files first and page second
+
+Decision: bun run deploy builds the site and runs scripts/deploy.mjs. It first puts the new files live beside the pages that are live now, waits until every new file has answered 15 times in a row, and then puts the new pages live with the old pages' files still there.
+Why: When the new pad went live on 2026-12-23, my own check showed a broken picture. For up to 13 seconds after a deploy some of Cloudflare's servers still had the old version, so a new page could ask for a picture or a stylesheet that was not there yet: 17 of 495 requests failed. With the files sent first, 0 of 252 failed.
+Consequence: A deploy takes about half a minute longer and makes two versions in Cloudflare. To go back, roll back to the version before both.
+Rejected: One upload and a retry in the page (the reader still sees it break, and it needs a script on every page).
+By: claude
