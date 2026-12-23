@@ -9,7 +9,7 @@
   --line-2: rgba(255, 255, 255, 0.15);
   --text: #eeece6;
   --dim: #a7a49c;
-  --faint: #75726b;
+  --faint: #827f77;
   --accent: #a3b0ff;
 
   /* The pad's lights. */
@@ -140,9 +140,8 @@ h2 {
   position: sticky;
   top: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Solid: the build keeps only Safari's blur, so headings showed through in Chrome. */
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -211,11 +210,40 @@ h2 {
 }
 
 @media (max-width: 860px) {
-  .nav {
+  /* Install and FAQ stay; there is no room for the rest. */
+  .nav a:not(.keep) {
     display: none;
   }
-  .bar .btn {
-    margin-left: auto;
+  .nav a {
+    padding: 14px 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .bar-in,
+  .nav {
+    gap: 14px;
+  }
+}
+
+@media (max-width: 389px) {
+  /* The GitHub button keeps its name for screen readers and shows only the icon. */
+  .bar .btn span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 339px) {
+  .bar-in,
+  .nav {
+    gap: 10px;
+  }
+  .nav {
+    font-size: 12px;
   }
 }
 
@@ -594,13 +622,27 @@ h1 em {
   align-items: center;
   gap: 12px;
   width: min(100%, 440px);
-  min-height: 54px;
+  /* Room for the longest caption, so the page below never moves when the words change. */
+  --lines: 2;
+  min-height: calc(var(--lines) * 1.45em + 22px);
   padding: 10px 10px 10px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: color-mix(in srgb, var(--panel) 88%, transparent);
   font: 13px/1.45 var(--mono);
   color: var(--dim);
+}
+
+@container (max-width: 439px) {
+  .readout {
+    --lines: 3;
+  }
+}
+
+@container (max-width: 319px) {
+  .readout {
+    --lines: 4;
+  }
 }
 
 .say {
@@ -713,6 +755,10 @@ h2 {
   .two .sec-head {
     position: static;
   }
+}
+
+.prose {
+  container-type: inline-size;
 }
 
 .prose p {
@@ -1040,6 +1086,10 @@ h2 {
   box-shadow: 0 2px 0 #8d9390;
 }
 
+.step-text {
+  align-self: start;
+}
+
 .step-text p {
   margin: 0 0 2px;
   font-weight: 600;
@@ -1070,10 +1120,41 @@ h2 {
   border-radius: 0;
   background: none;
   font-size: 13px;
-  white-space: nowrap;
-  overflow-x: auto;
-  overflow-wrap: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   color: var(--text);
+}
+
+.step-run {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.step-run small {
+  font-size: 14px;
+  color: var(--dim);
+  line-height: 1.45;
+}
+
+.need {
+  margin: 0 0 22px;
+  font-size: 15px;
+  color: var(--dim);
+}
+
+.need code {
+  white-space: nowrap;
+}
+
+.need strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.cmd code span {
+  display: inline-block;
+  white-space: pre;
 }
 
 .copy {
@@ -1141,6 +1222,17 @@ h2 {
 
 .json .s {
   color: #ffb27a;
+}
+
+@container (max-width: 520px) {
+  /* Too narrow for the long lines: break them where the brackets open. */
+  .json .in {
+    display: block;
+    padding-left: 4ch;
+  }
+  .json .in-1 {
+    padding-left: 2ch;
+  }
 }
 
 /* safety */

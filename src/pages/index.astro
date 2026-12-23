@@ -13,7 +13,7 @@ const lights = [
 ];
 
 const controls = [
-  ["Agent Keys", "One per session", "A session takes a key the first time it does something, in the Claude app or in a terminal. A tap clears green or red and shows that session. Hold a key to forget its session."],
+  ["Agent Keys", "One per session", "A session takes a key the first time it does something, in the Claude app or in a terminal. A tap clears green or red and shows that session in the Claude app. In a terminal it brings the terminal forward, not the exact tab. Hold a key to forget its session."],
   ["Yes, No", "Answer without the mouse", "Press the session’s next-step button: “Allow once”, “Deny”, or a question card’s Next, Submit or Skip. In a terminal: Return or Esc."],
   ["Dial", "Question cards", "Turn to move between answers, press to tick or submit. Elsewhere it is Up, Down and Return. Hold it to open the config file."],
   ["Stick", "Move around", "Permission mode, previous and next session, the sidebar. Up and down can scroll what is under the pointer, and left and right move the pointer between panes."],
@@ -23,22 +23,27 @@ const controls = [
   ["Pins and memory", "Keys stay put", "Pin a session and it keeps its key, however urgent the others are. A session that ended keeps its key, and a tap opens it again. Keys survive a restart."],
 ];
 
-const steps = [
-  ["Get the code.", "You need macOS 14 or later and Swift 6: Xcode 16, or just the Command Line Tools.", "git clone https://github.com/Philopateer2099/micro-bridge.git && cd micro-bridge"],
+// The fourth part is a command only some people need, with the words that say when.
+const steps: [string, string, string, [string, string]?][] = [
+  ["Get the code.", "This makes a micro-bridge folder and goes into it. Run the other steps there.", "git clone https://github.com/Philopateer2099/micro-bridge.git && cd micro-bridge"],
   ["Make a signing identity, once.", "Optional. A local certificate, so macOS keeps the Input Monitoring grant when you rebuild.", "scripts/make-cert"],
-  ["Build and install.", "MicroBridge.app goes to ~/Applications and starts at login.", "scripts/install"],
+  ["Build and install.", "MicroBridge.app goes to ~/Applications and starts at login. The first build takes about 2 minutes and prints nothing until it is done.", "scripts/install"],
   ["Tell Claude Code to report to it.", "Adds one hook to ~/.claude/settings.json. It backs the file up first, or creates it if there is none.", "scripts/claude-hooks install"],
-  ["Give it access.", "Shows Input Monitoring and Accessibility, and asks for what is missing.", "scripts/micro access"],
-  ["Open the window.", "Its Setup screen checks each step and says what is still missing.", "open ~/Applications/MicroBridge.app"],
+  ["Give it access.", "macOS asks for Input Monitoring, then Accessibility. Switch MicroBridge on for both in System Settings, under Privacy & Security.", "scripts/micro access",
+    ["Pad still dark after that? Restart the bridge:", 'launchctl kickstart -k "gui/$(id -u)/local.micro-bridge"']],
+  ["Open the window.", "Its Setup screen says what is still missing. Then start a Claude Code session and give it a prompt: a key turns blue while it works.", "open ~/Applications/MicroBridge.app"],
 ];
+
+// A long command wraps after a space or a slash, never inside a name.
+const pieces = (cmd: string) => cmd.split(/(?<= |[^/]\/(?!\/)|\/\/)/);
 
 const faq = [
   ["Is this made by OpenAI, Work Louder or Anthropic?", "No. MicroBridge is an independent, open source project. None of them made, endorsed or support it. You need your own Codex Micro."],
-  ["Can I still use the pad with ChatGPT?", "Yes. Taps on the pad’s touch sensor pass it to ChatGPT and back: two taps out of the box, one tap with a two-layer profile. After a tap, ChatGPT can take up to 10 seconds to pick the pad up."],
+  ["Can I still use the pad with ChatGPT?", "Yes. Taps on the pad’s touch sensor pass it to ChatGPT and back: two taps, once you turn it on in the window (Behavior), or one tap with a two-layer profile. After a tap, ChatGPT can take up to 10 seconds to pick the pad up."],
   ["Does it work on Windows or Linux?", "No. It is built for macOS 14 or later, and it presses buttons in the Claude app through the macOS Accessibility API."],
   ["Does it work over Bluetooth?", "Untested. It was built and tested with the pad on USB."],
   ["Does anything leave my Mac?", "No. The bridge makes no network connections. Claude Code’s hook and the bridge talk over a local Unix socket."],
-  ["Is there a download?", "Not yet. Build it from source with the six commands above. A signed download needs an Apple Developer ID, and it is planned."],
+  ["Is there a download?", "Not yet. Build it from source with the six steps above. A signed download needs an Apple Developer ID, and it is planned."],
   ["What if a Claude app update breaks a key?", "The bridge finds the Claude app’s buttons by their accessibility labels, so an update can rename one. The config file lets you point a key at the new name before a release does."],
   ["What about sessions in a terminal?", "They get a key and a light too. A tap brings the terminal forward, not the exact tab."],
 ];
@@ -53,14 +58,15 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
         <p class="eyebrow"><b>Unofficial</b><span>macOS 14+</span><span>Open source</span></p>
         <h1>Your Codex Micro, wired to <em>Claude&nbsp;Code</em>.</h1>
         <p class="lede">
-          Six keys follow six Claude Code sessions and light by what each one is doing. Tap a key to open its
-          session. Approve, decline and answer question cards without reaching for the mouse.
+          Six keys on the Codex Micro keypad follow six Claude Code sessions and light by what each one is doing. Tap
+          a key to open its session in the Claude app, or to bring its terminal forward, though not the exact tab. Approve,
+          decline and answer question cards without reaching for the mouse.
         </p>
         <div class="cta">
           <a class="btn primary" href={SITE.repo}><Fragment set:html={github} /><span>Get it on GitHub</span></a>
-          <a class="btn" href="#install">Install in six commands</a>
+          <a class="btn" href="#install">Install in six steps</a>
         </div>
-        <p class="fine">Free, MIT licensed. Not affiliated with OpenAI, Work Louder or Anthropic.</p>
+        <p class="fine">You need your own Codex Micro. Free, MIT licensed. Not affiliated with OpenAI, Work Louder or Anthropic.</p>
       </div>
       <div class="hero-pad">
         <Pad mode="demo" />
@@ -167,7 +173,7 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
           <strong>Taps on the pad’s touch sensor</strong>, its bottom-left edge, pass the pad to ChatGPT and back.
         </p>
         <ul class="ticks">
-          <li><b>Two taps</b> out of the box. Turn on “Two taps pass the pad to ChatGPT” in the window.</li>
+          <li><b>Two taps</b>, once you turn it on in the window (Behavior).</li>
           <li><b>One tap</b> with a two-layer profile in Work Louder Input. The layer the pad is on says who has it.</li>
           <li>While ChatGPT has the pad, MicroBridge lights nothing and acts on no key. After a tap, ChatGPT can take up to 10 seconds to pick it up.</li>
           <li>Optional: MicroBridge Helper keeps ChatGPT from hearing the keys while it sits behind another app.</li>
@@ -201,13 +207,25 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
     <div class="wrap">
       <header class="sec-head">
         <p class="num">06 / Install</p>
-        <h2>Six commands, from clone to <em>first light</em>.</h2>
+        <h2>Six steps, from clone to <em>first light</em>.</h2>
       </header>
+      <p class="need">
+        <strong>You need</strong> macOS 14 or later, Swift 6, and a Codex Micro on USB, on its first layer: the one with
+        the Codex keys. Swift comes with Xcode 16, or with just the Command Line Tools: <code>xcode-select --install</code>.
+      </p>
       <ol class="steps">
-        {steps.map(([title, note, cmd]) => (
+        {steps.map(([title, note, cmd, more]) => (
           <li>
             <div class="step-text"><p>{title}</p><small>{note}</small></div>
-            <div class="cmd"><code>{cmd}</code><button type="button" class="copy" data-copy={cmd}>Copy</button></div>
+            <div class="step-run">
+              <div class="cmd"><code>{pieces(cmd).map((p) => <span>{p}</span>)}</code><button type="button" class="copy" data-copy={cmd}>Copy</button></div>
+              {more && (
+                <>
+                  <small>{more[0]}</small>
+                  <div class="cmd"><code>{pieces(more[1]).map((p) => <span>{p}</span>)}</code><button type="button" class="copy" data-copy={more[1]}>Copy</button></div>
+                </>
+              )}
+            </div>
           </li>
         ))}
       </ol>
@@ -218,9 +236,7 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
           the other.
         </p>
         <p>
-          <strong>Pad still dark?</strong> Restart the bridge:
-          <code>launchctl kickstart -k "gui/$(id -u)/local.micro-bridge"</code>. The log is
-          <code>~/Library/Logs/micro-bridge.log</code>.
+          <strong>Still stuck?</strong> The log is <code>~/Library/Logs/micro-bridge.log</code>.
         </p>
         <p><strong>Removing it</strong> takes two commands: <a href={`${SITE.repo}#install`}>the README has them</a>.</p>
       </div>
@@ -238,10 +254,10 @@ const github = `<svg viewBox="0 0 16 16" aria-hidden="true" width="18" height="1
         <p>A key can type text, send a key combination, press a button on screen, run a shell command or open a link. The same key can do one thing in the Claude app and another in a terminal.</p>
 <pre class="json" aria-label="An example of the config file"><span class="k">"keys"</span>: {'{'}
   <span class="k">"ACT06"</span>: <span class="s">"cmd:NEW"</span>,
-  <span class="k">"ACT09"</span>: [<span class="s">"sh:git stash"</span>, <span class="s">"text:stashed\n"</span>],
-  <span class="k">"ACT12"</span>: {'{'} <span class="k">"press"</span>: <span class="s">"key:return"</span>, <span class="k">"hold"</span>: <span class="s">"key:escape"</span> {'}'}
-{'}'},
-<span class="k">"lighting"</span>: {'{'} <span class="k">"colors"</span>: {'{'} <span class="k">"working"</span>: <span class="s">"#304FFE"</span> {'}'} {'}'}</pre>
+  <span class="k">"ACT09"</span>: [<span class="in"><span class="s">"sh:git stash"</span>, </span><span class="in"><span class="s">"text:stashed\n"</span>],
+</span>  <span class="k">"ACT12"</span>: {'{'} <span class="in"><span class="k">"press"</span>: <span class="s">"key:return"</span>, </span><span class="in"><span class="k">"hold"</span>: <span class="s">"key:escape"</span> {'}'}
+</span>{'}'},
+<span class="k">"lighting"</span>: {'{'} <span class="in in-1"><span class="k">"colors"</span>: {'{'} <span class="in in-1"><span class="k">"working"</span>: <span class="s">"#304FFE"</span> {'}'} {'}'}</span></span></pre>
       </div>
     </div>
   </section>

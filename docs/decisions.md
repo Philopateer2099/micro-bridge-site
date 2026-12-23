@@ -25,3 +25,27 @@ Why: The owner disliked the first drawing: a grey box that went dark after a cli
 Consequence: The social card shows the same drawing, so `bun run images` re-renders public/og.png after a change. The Codex key gets a send arrow, not the Codex logo. Keys size from the space the pad gets (a container query), so it fits any column.
 Rejected: Using the Supply Co. product images (not ours to publish); a still picture with no clicks; no drawing at all.
 By: claude
+
+## D-004 (2026-12-23): The install part is six steps, with the restart inside step 5
+
+Decision: The page says six steps instead of six commands. A line above step 1 lists what you need (macOS 14, Swift 6, the pad on USB and on its first layer, xcode-select --install). Step 3 warns that the first build takes about 2 minutes and prints nothing. Step 5 names both switches and gives the restart command, with its own Copy button, for a pad that is still dark. Step 6 ends on a key turning blue.
+Why: A review on 2026-12-23 found that a new user could do all six commands and still have a dark pad: the prerequisites, the quiet build, the switches and the restart were missing or in small print. The owner said to fix it and put it live.
+Consequence: The restart is worded as a remedy, not a step everyone needs: the README says to do it if the pad stays dark, and nobody has shown it is always needed. If the README changes that, change step 5 too.
+Rejected: A seventh step for the restart: it would tell everyone to run something only some may need.
+By: claude
+
+## D-005 (2026-12-23): Say the limits where the promise is made
+
+Decision: The first screen says Codex Micro keypad, that you need your own, and that a tap on a terminal session brings the terminal forward but not the exact tab. The Agent Keys card says it too. Passing the pad to ChatGPT with two taps is described as something you turn on in the window (Behavior), in the ChatGPT part and in the questions.
+Why: The terminal limit was only in the last question, and two taps were called out of the box although the setting is off by default (layers is empty in the default config).
+Consequence: The opening text is two to three lines longer. Any new promise near the top carries its limit with it.
+Rejected: Leaving the limits in the questions, where people find them after installing.
+By: claude
+
+## D-006 (2026-12-23): Phone and top bar fixes inside the same look
+
+Decision: The top bar is solid. Install and FAQ stay in it on phones, and under 390 px the GitHub button shows only its icon. Long commands and the config example wrap instead of being cut off. The caption under the pad has room for its longest line, so nothing below it moves. The faint grey is #827f77, about 4.9 to 1.
+Why: The build drops the plain backdrop-filter line and keeps only the -webkit- one, so headings showed through the bar in Chrome. Phones had no section links, two code boxes were cut off, the page moved up to 25 px during the demo, and the grey was 4.1 to 1 against a minimum of 4.5.
+Consequence: A new caption for the pad must fit the room set by --lines in site.css: two lines wide, three on phones, four on the smallest. Two click captions were shortened to fit.
+Rejected: Keeping a see-through bar with a fixed blur; a menu button for two links.
+By: claude

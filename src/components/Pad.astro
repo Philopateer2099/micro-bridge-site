@@ -179,7 +179,7 @@ const row3 = [
       fork: "Fork types /branch, or starts a new chat.",
       mic: "Hold Mic to talk.",
       send: "The Codex key sends the message.",
-      stick: "The stick: permission mode, previous and next session, the sidebar. It can scroll what is under the pointer instead.",
+      stick: "The stick: permission mode, previous and next session, the sidebar.",
       touch: "The touch sensor: taps here pass the pad to ChatGPT and back.",
     };
     for (const [name, text] of Object.entries(plain))
@@ -191,7 +191,7 @@ const row3 = [
     act("dial").addEventListener("click", () => {
       take();
       turnDial(30);
-      tell("The dial moves through a question card’s answers and picks one. Elsewhere it is Up, Down and Return.");
+      tell("The dial moves through a card’s answers and picks one. Elsewhere: Up, Down, Return.");
     });
 
     new IntersectionObserver(([entry]) => {
