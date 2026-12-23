@@ -81,3 +81,11 @@ Why: When the new pad went live on 2026-12-23, my own check showed a broken pict
 Consequence: A deploy takes about half a minute longer and makes two versions in Cloudflare. To go back, roll back to the version before both.
 Rejected: One upload and a retry in the page (the reader still sees it break, and it needs a script on every page).
 By: claude
+
+## D-011 (2026-12-23): A small lit key is one deep colour with a small soft spot
+
+Decision: The small key pictures (light samples, control cards, how it works) get their own light step in tools/pad/parts.py: the colour fills the cap, the white spot is small and blurred, and a cap shows only its own lamp. Slow pulse is a full blue key with two rings around it.
+Why: The big pad's light, seen at 60 to 80 pixels, turned into a white blot over the round stem and washed the colour out. These samples exist to teach the colours. A pale blue key for Slow pulse looked like a faint Blue.
+Consequence: The big pad keeps its own light in look.py. A new small scene gets the small look without extra work. The rings show in a still picture and with reduced motion.
+Rejected: Shrinking the big pad's pictures: the stem and the wide white spot stay. A half-bright key for Slow pulse: pale, and close to Blue.
+By: claude

@@ -3,7 +3,7 @@
 # Writes public/pad/parts/<name>.avif and .webp, and where each icon goes to src/parts-map.json.
 import json, math, os, subprocess, sys
 import numpy as np
-from look import light, nlm, save, tone
+from look import GAIN, nlm, save, tone
 
 work, site, only = sys.argv[1], sys.argv[2], sys.argv[3:]
 out = os.path.join(site, "public/pad/parts"); os.makedirs(out, exist_ok=True)
@@ -26,6 +26,20 @@ ST, CT = math.sin(TILT), math.cos(TILT)
 where = os.path.join(site, "src/parts-map.json")
 info = json.load(open(where)) if os.path.exists(where) else {}
 
+def blur(a, s):  # a soft Gaussian, s pixels wide
+    k = int(3 * s) + 1; t = np.exp(-np.arange(-k, k + 1) ** 2 / (2 * s * s)); t /= t.sum()
+    for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, k, mode="edge"), t, "valid"), ax, a)
+    return a.astype(np.float32)
+
+def lamp(x, i, ppm):  # look.py's light() for a key seen small: the colour fills the cap, and the white is one small soft spot
+    L = nlm(*(a[..., 5 + i:6 + i] * GAIN for a in x))[..., 0]; B = blur(L, 1.6 * ppm)
+    # A cap belongs to its own lamp, lit or not: a neighbour's colour stops at its edge.
+    wide = [blur(x.mean(0)[..., 5 + j] * GAIN, 1.6 * ppm) ** 2 for j in range(6)]
+    colour = (1 - np.exp(-(blur(L, 0.18 * ppm) / 0.22) ** 1.5)) * wide[i] / np.maximum(sum(wide), 1e-9)
+    hot = 0.55 * np.clip(B / B.max() * 2 - 1, 0, 1) ** 1.5
+    shine = np.clip(x.mean(0)[..., 12] * 0.9, 0, 0.45) * np.clip(L * 1.5, 0, 1) * wide[i] / np.maximum(sum(wide), 1e-9)
+    return np.stack([colour, 1 - (1 - hot) * (1 - shine)], -1).astype(np.float32)
+
 for name, (cells, ppm, files, icons) in SCENES.items():
     if only and name not in only: continue
     if cells: rows = [r.split() for r in cells.split("/")]; w, h = len(rows[0]) * 19 + 18, len(rows) * 19 + 20  # millimetres in view, with room to spare
@@ -37,7 +51,7 @@ for name, (cells, ppm, files, icons) in SCENES.items():
     x = np.fromfile(raw, dtype=np.float32).reshape(2, H, W, 14); os.remove(raw)
     base = nlm(*(tone(a[..., :3] / np.maximum(a[..., 3:4], 1e-3)) for a in x)); cov = np.clip(x.mean(0)[..., 3:4], 0, 1)
     ys, xs = np.where(cov[..., 0] > 0.02); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
-    masks = {i: nlm(light(x[0], i), light(x[1], i)) for i in range(6) if any(i < len(l) and l[i] != "-" for l in files.values())}
+    masks = {i: lamp(x, i, ppm) for i in range(6) if any(i < len(l) and l[i] != "-" for l in files.values())}
     for file, lit in files.items():
         y = base.copy()
         for i, c in enumerate(lit):

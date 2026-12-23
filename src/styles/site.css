@@ -773,7 +773,21 @@ h2 {
 .lamp .part + .part {
   position: absolute;
   inset: 0;
-  opacity: 0.55;
+}
+
+/* Two soft rings say "this one breathes", in a still picture too. */
+.lamp.pulse::before,
+.lamp.pulse::after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  border: 2px solid rgb(77 104 255 / 0.75);
+  border-radius: 32%;
+}
+
+.lamp.pulse::after {
+  inset: -13%;
+  border-color: rgb(77 104 255 / 0.35);
 }
 
 @keyframes breathe {
@@ -782,12 +796,14 @@ h2 {
     opacity: 1;
   }
   50% {
-    opacity: 0.2;
+    opacity: 0.15;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lamp.pulse .part + .part {
+  .lamp.pulse .part + .part,
+  .lamp.pulse::before,
+  .lamp.pulse::after {
     animation: breathe 2.4s ease-in-out infinite;
   }
 }
