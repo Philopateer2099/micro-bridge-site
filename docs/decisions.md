@@ -89,3 +89,11 @@ Why: The big pad's light, seen at 60 to 80 pixels, turned into a white blot over
 Consequence: The big pad keeps its own light in look.py. A new small scene gets the small look without extra work. The rings show in a still picture and with reduced motion.
 Rejected: Shrinking the big pad's pictures: the stem and the wide white spot stay. A half-bright key for Slow pulse: pale, and close to Blue.
 By: claude
+
+## D-012 (2026-12-23): Window pictures at double size, with a closer crop for phones
+
+Decision: The app window's pictures are 2160 by 1600 AVIF files with a PNG behind them. A screen up to 700 pixels wide gets its own crop: the pad with its sessions, four columns of keycaps, one command's steps. The share card uses the small-key light of D-011.
+Why: At single size the pictures were soft on every modern screen, and on a phone the whole window shrank until its words could not be read. The share card is always seen small, where the big pad's light looks washed out.
+Consequence: The three pictures weigh 138 KB on a desktop (404 KB before) and 58 KB on a phone. The PNG names stay, so the page that is live during a deploy keeps its pictures. A change in the app's window means taking six pictures again.
+Rejected: One picture for all screens. Cropping with CSS: a phone would load the whole picture. Dropping the PNG files: the README and the old page use them.
+By: claude

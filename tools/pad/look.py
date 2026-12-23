@@ -53,6 +53,20 @@ def nlm(a, b, reach=6, patch=1, k=0.55):
                 out += w * Y[s]; wt += w
     return (oa / wa + ob / wb) / 2
 
+def blur(a, s):  # a soft Gaussian, s pixels wide
+    k = int(3 * s) + 1; t = np.exp(-np.arange(-k, k + 1) ** 2 / (2 * s * s)); t /= t.sum()
+    for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, k, mode="edge"), t, "valid"), ax, a)
+    return a.astype(np.float32)
+
+def lamp(x, i, ppm):  # light() for a key seen small: the colour fills the cap, and the white is one small soft spot
+    L = nlm(*(a[..., 5 + i:6 + i] * GAIN for a in x))[..., 0]; B = blur(L, 1.6 * ppm)
+    # A cap belongs to its own lamp, lit or not: a neighbour's colour stops at its edge.
+    wide = [blur(x.mean(0)[..., 5 + j] * GAIN, 1.6 * ppm) ** 2 for j in range(6)]
+    colour = (1 - np.exp(-(blur(L, 0.18 * ppm) / 0.22) ** 1.5)) * wide[i] / np.maximum(sum(wide), 1e-9)
+    hot = 0.55 * np.clip(B / B.max() * 2 - 1, 0, 1) ** 1.5
+    shine = np.clip(x.mean(0)[..., 12] * 0.9, 0, 0.45) * np.clip(L * 1.5, 0, 1) * wide[i] / np.maximum(sum(wide), 1e-9)
+    return np.stack([colour, 1 - (1 - hot) * (1 - shine)], -1).astype(np.float32)
+
 def save(arr, tmp, to, q, qa, size=None):  # to.avif and to.webp; tmp.png is left behind
     h, w = arr.shape[:2]
     if size:  # shrink with the see-through part weighed in, so edges stay clean

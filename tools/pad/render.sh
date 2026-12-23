@@ -15,4 +15,5 @@ if has dial; then
   for d in {0..11}; do PRESS=2.2 $work/render $work/dial-$((d*30))-down.raw 1440 800 $((45+d*30)) $win; done
 fi
 if has layers; then $py; rm -f $work/{pad,pad-s,light,down,dial}.png; fi
+# The app's own pictures: python app.py <work dir> <micro-bridge dir> (see app.py)
 if has parts; then uv run -q --with numpy --with pillow python $here/parts.py $work $site; fi

@@ -38,7 +38,7 @@ if let cells = env["CELLS"] {
   p.gw = Int32(rows[0].count); p.gh = Int32(rows.count); p.small = 1
   withUnsafeMutableBytes(of: &p.grid) { b in for (i, v) in rows.joined().enumerated() { b.bindMemory(to: Int32.self)[i] = v } }
   p.px = Float(p.gw) * 9.5 + num("PLATE", 1.6); p.py = Float(p.gh) * 9.5 + num("PLATE", 1.6); p.pr = num("PLATE_R", 4.6)
-  p.hx = p.px + num("RIM", 3.7); p.hy = p.py + num("RIM", 3.7); p.cr = num("CASE_R", 8.4)
+  p.hx = p.px + num("RIM", 3.7); p.hy = p.py + num("RIM_Y", num("RIM", 3.7)); p.cr = num("CASE_R", 8.4)
   p.zb = num("BOTTOM", -9); p.desk = p.zb - 0.6
 }
 let start = Date()

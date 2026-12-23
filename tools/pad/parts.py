@@ -3,7 +3,7 @@
 # Writes public/pad/parts/<name>.avif and .webp, and where each icon goes to src/parts-map.json.
 import json, math, os, subprocess, sys
 import numpy as np
-from look import GAIN, nlm, save, tone
+from look import lamp, nlm, save, tone
 
 work, site, only = sys.argv[1], sys.argv[2], sys.argv[3:]
 out = os.path.join(site, "public/pad/parts"); os.makedirs(out, exist_ok=True)
@@ -19,26 +19,12 @@ SCENES = {  # cells, pixels per millimetre, {file: lights}, icons and the key ea
     "mic": ("15 15", 11, {"mic": ""}, {"mic": (0, 0)}),
     "dial": ("20", 11, {"dial": ""}, {}),
     "stick": ("21", 11, {"stick": ""}, {}),
-    "pad": (None, 5, {"pad": "bagw-r"}, {"fast": (-28.5, -9.5), "approve": (-9.5, -9.5), "decline": (9.5, -9.5), "fork": (28.5, -9.5), "mic": (0, -28.5), "send": (28.5, -28.5)}),  # the whole pad, small
+    "pad": (None, 5, {"pad": "bagw-r", "card": "bagwbr"}, {"fast": (-28.5, -9.5), "approve": (-9.5, -9.5), "decline": (9.5, -9.5), "fork": (28.5, -9.5), "mic": (0, -28.5), "send": (28.5, -28.5)}),  # the whole pad, small
 }
 TILT, DIST = math.radians(10.5), 900.0  # the same camera as render.swift
 ST, CT = math.sin(TILT), math.cos(TILT)
 where = os.path.join(site, "src/parts-map.json")
 info = json.load(open(where)) if os.path.exists(where) else {}
-
-def blur(a, s):  # a soft Gaussian, s pixels wide
-    k = int(3 * s) + 1; t = np.exp(-np.arange(-k, k + 1) ** 2 / (2 * s * s)); t /= t.sum()
-    for ax in (0, 1): a = np.apply_along_axis(lambda v: np.convolve(np.pad(v, k, mode="edge"), t, "valid"), ax, a)
-    return a.astype(np.float32)
-
-def lamp(x, i, ppm):  # look.py's light() for a key seen small: the colour fills the cap, and the white is one small soft spot
-    L = nlm(*(a[..., 5 + i:6 + i] * GAIN for a in x))[..., 0]; B = blur(L, 1.6 * ppm)
-    # A cap belongs to its own lamp, lit or not: a neighbour's colour stops at its edge.
-    wide = [blur(x.mean(0)[..., 5 + j] * GAIN, 1.6 * ppm) ** 2 for j in range(6)]
-    colour = (1 - np.exp(-(blur(L, 0.18 * ppm) / 0.22) ** 1.5)) * wide[i] / np.maximum(sum(wide), 1e-9)
-    hot = 0.55 * np.clip(B / B.max() * 2 - 1, 0, 1) ** 1.5
-    shine = np.clip(x.mean(0)[..., 12] * 0.9, 0, 0.45) * np.clip(L * 1.5, 0, 1) * wide[i] / np.maximum(sum(wide), 1e-9)
-    return np.stack([colour, 1 - (1 - hot) * (1 - shine)], -1).astype(np.float32)
 
 for name, (cells, ppm, files, icons) in SCENES.items():
     if only and name not in only: continue

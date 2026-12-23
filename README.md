@@ -34,7 +34,10 @@ Run `bunx wrangler login` once first. Why it is set up this way: `docs/decisions
 - `src/site.ts`: the site's address, the repo, the author and the demo video, in one place.
 - `src/pages/og.astro`: the social card. `bun run build && bun run images` takes its picture into
   `public/og.png`, and the touch icon into `public/apple-touch-icon.png` (uses Google Chrome).
-- `public/window-*.png`: the app window, copied from the MicroBridge repo's `docs/images`.
+- `public/window-*.png`: the app window at double size, copied from the MicroBridge repo's `docs/images`
+  (`micro snapshot <folder> --scale 2`). The `.avif` files are the same pictures; `-phone` is a closer
+  crop from a window 900 points wide.
+- `tools/pad/app.py`: the pictures inside the MicroBridge app, written into that repo.
 
 ## Rules for the words
 

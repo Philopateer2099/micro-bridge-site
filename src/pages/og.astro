@@ -1,6 +1,6 @@
 ---
 // The social card, 1200 by 630. `bun run images` takes a picture of it into public/og.png.
-import Pad from "../components/Pad.astro";
+import Part from "../components/Part.astro";
 import Base from "../layouts/Base.astro";
 ---
 
@@ -16,7 +16,7 @@ import Base from "../layouts/Base.astro";
       <p class="og-tags"><span>Open source</span><span>macOS</span><span class="u">Unofficial</span></p>
     </div>
     <div class="og-pad">
-      <Pad mode="still" states={["working", "needs-you", "done", "idle", "working", "failed"]} shown={null} />
+      <Part name="card" eager />
     </div>
   </div>
 </Base>
@@ -80,7 +80,11 @@ import Base from "../layouts/Base.astro";
     color: var(--l-amber);
     border-color: color-mix(in srgb, var(--l-amber) 45%, transparent);
   }
-  .og-pad .pad {
-    width: 460px;
+  .og-pad .part {
+    width: 456px;
+    filter: drop-shadow(0 26px 30px rgb(0 0 0 / 0.6));
+  }
+  .og-pad .part > svg {
+    transform: translate(-50%, -50%) scale(1.4, 1.37);
   }
 </style>
