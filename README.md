@@ -33,7 +33,10 @@ Run `bunx wrangler login` once first. Why it is set up this way: `docs/decisions
   No photo of the real pad is in the repo. See `docs/decisions.md`, D-007 and D-008.
 - `src/site.ts`: the site's address, the repo, the author and the demo video, in one place.
 - `src/pages/og.astro`: the social card. `bun run build && bun run images` takes its picture into
-  `public/og.png`, and the touch icon into `public/apple-touch-icon.png` (uses Google Chrome).
+  `public/og.png` (uses Google Chrome).
+- `public/favicon.svg` and `public/apple-touch-icon.png`: the MicroBridge app's icon, for the browser tab and
+  for a phone's home screen. `tools/pad/icon.py` makes the app's icon from two renders of the model, and
+  `tools/pad/site_icon.py <folder with icon.py's pictures> <out>` makes these two from it (D-013).
 - `public/window-*.png`: the app window at double size, copied from the MicroBridge repo's `docs/images`
   (`micro snapshot <folder> --scale 2`). The `.avif` files are the same pictures; `-phone` is a closer
   crop from a window 900 points wide.

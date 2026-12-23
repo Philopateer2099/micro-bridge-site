@@ -97,3 +97,11 @@ Why: At single size the pictures were soft on every modern screen, and on a phon
 Consequence: The three pictures weigh 138 KB on a desktop (404 KB before) and 58 KB on a phone. The PNG names stay, so the page that is live during a deploy keeps its pictures. A change in the app's window means taking six pictures again.
 Rejected: One picture for all screens. Cropping with CSS: a phone would load the whole picture. Dropping the PNG files: the README and the old page use them.
 By: claude
+
+## D-013 (2026-12-23): The tab icon and the share icon are the app's icon: six lit keys in a white case
+
+Decision: public/favicon.svg is the app icon's small drawing: six large keys in the lights' colours on a light case, with every edge on an even number. public/apple-touch-icon.png is the app icon's big picture, square, 180 by 180. bun run images no longer writes the touch icon. The window pictures were taken again and show the same mark beside the app's name.
+Why: The owner chose the white icon for the app on 2026-12-23. The site's old icon was six small squares on black, which looked like another product, and its edges blurred at 16 pixels.
+Consequence: A new app icon means new files here too: tools/pad/icon.py and tools/pad/site_icon.py make them. The renders icon.py reads (icon.raw and icon-six.raw) are not kept, so a new look starts with rendering them. The logo in the top bar and on the social card stays. A browser that has seen the site may show the old tab icon for a while.
+Rejected: A dark case, and a white case on a dark tile, both shown to the owner. Making the touch icon from the tab icon, as before: the flat squares look poor at 180 pixels. A new name for the file, so browsers fetch it at once: the old name works for every page that is already live.
+By: claude
