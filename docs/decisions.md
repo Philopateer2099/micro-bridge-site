@@ -49,3 +49,11 @@ Why: The build drops the plain backdrop-filter line and keeps only the -webkit- 
 Consequence: A new caption for the pad must fit the room set by --lines in site.css: two lines wide, three on phones, four on the smallest. Two click captions were shortened to fit.
 Rejected: Keeping a see-through bar with a fixed blur; a menu button for two links.
 By: claude
+
+## D-007 (2026-12-23): Show the pad as a picture of our own 3D model, with one light layer per key
+
+Decision: The hero pad is no longer drawn in CSS. tools/pad holds our own 3D model of the Codex Micro and a small renderer for it. It makes the pictures the page uses: the pad unlit, everything pressed, 36 turns of the dial, and one see-through light mask per Agent Key. CSS gives each mask its session's colour. The keys are still real buttons over the picture, and the icons are still vector. The case ring stays dark, because MicroBridge lights only the six Agent Keys.
+Why: The owner found the CSS drawing not clean or realistic enough. Beside the product photos it had the wrong basics: one gradient on every key, a blurry dot for a light, no thickness and no shadows that touch. A model gets the light, the shadows and the glow inside the caps right together, and flat pictures of it cost a visitor 66 KB on a sharp screen, with no 3D code.
+Consequence: Changing the pad's shape means editing tools/pad/pad.metal and running tools/pad/render.sh (about 10 minutes, a Mac with Swift and uv), then bun run images for the social card. Colours, captions and the example stay in the page. The pressed keys and the dial's turns load after the page. The printed words and the Codex logo of the real pad are left out on purpose. D-003's rules for clicks still hold.
+Rejected: More CSS gradients (the same flat look); a live 3D scene in the browser (hundreds of KB and a warm phone for one picture); using or tracing product photos (not ours).
+By: claude

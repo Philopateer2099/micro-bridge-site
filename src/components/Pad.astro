@@ -1,8 +1,9 @@
 ---
-// A drawing of the Codex Micro from above: a frosted case, a plate with four screws, six clear
-// Agent Keys with a light under each, white command keys with line icons. The drawing and the
-// icons are our own. "demo" plays through an example and answers clicks; "still" draws one
-// moment, for the social card.
+// The Codex Micro as a picture of our own 3D model (tools/pad), seen from where you would sit.
+// Layers, back to front: the pad unlit, the dial's turns, the keys pressed, one light per Agent
+// Key (a mask that CSS colours), then the real buttons, which are see-through and hold the icons.
+// "demo" plays through an example and answers clicks; "still" draws one moment, for the social card.
+import map from "../pad-map.json";
 type State = "off" | "idle" | "working" | "needs-you" | "done" | "failed";
 interface Props {
   mode?: "demo" | "still";
@@ -17,6 +18,27 @@ const {
 const demo = mode === "demo";
 const Key = demo ? "button" : "span";
 const agent = (i: number) => ({ "data-ag": i, "data-state": states[i] ?? "off" });
+type Name = keyof typeof map.boxes;
+// Where a thing sits in the picture, in percent; and the same piece of another picture of that size.
+const at = (n: Name) => {
+  const [x, y, w, h] = map.boxes[n];
+  return `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+};
+const piece = (n: Name) => {
+  const [x, y, w, h] = map.boxes[n];
+  const g = 0.8;
+  const [px, py, pw, ph] = [x - g, y - g, w + 2 * g, h + 2 * g];
+  return `left:${px}%;top:${py}%;width:${pw}%;height:${ph}%;background-size:${1e4 / pw}% ${1e4 / ph}%;background-position:${(100 * px) / (100 - pw)}% ${(100 * py) / (100 - ph)}%`;
+};
+const [cx, cy, cw, ch] = map.boxes.case;
+const stage = `width:${1e4 / cw}%;left:${(-100 * cx) / cw}%;top:${(-100 * cy) / ch}%`;
+const light = (i: number) =>
+  `left:${map.lights[i][0]}%;top:${map.lights[i][1]}%;width:${map.cell}%;--sx:${(i % 3) * 50}%;--sy:${Math.floor(i / 3) * 100}%`;
+const legend = (n: keyof typeof map.legends) => {
+  const [x, y, w, h] = map.boxes[n];
+  const [lx, ly] = map.legends[n];
+  return `left:${(100 * (lx - x)) / w}%;top:${(100 * (ly - y)) / h}%`;
+};
 const label = (text: string) => (demo ? text : undefined);
 
 const paths = {
@@ -28,32 +50,37 @@ const paths = {
   send: '<path d="M12 19V5M6 11l6-6 6 6"/>',
 };
 const icon = (name: keyof typeof paths) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
+  `<svg style="${legend(name)}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg>`;
 const row3 = [
   ["fast", "Fast"],
   ["approve", "Approve (Yes)"],
   ["decline", "Decline (No)"],
   ["fork", "Fork"],
 ] as const;
+const pushes: Name[] = ["a0", "a1", "stick", "a2", "a3", "a4", "a5", "fast", "approve", "decline", "fork", "mic", "send"];
 ---
 
 <figure class:list={["pad-wrap", { demo }]} data-pad={demo ? "" : undefined}>
-  <div class="case">
-    <div class="pad" role="group" aria-label="A drawing of the Codex Micro. The six clear keys light by what each Claude Code session is doing.">
-      <i class="screw" aria-hidden="true"></i><i class="screw" aria-hidden="true"></i><i class="screw" aria-hidden="true"></i><i class="screw" aria-hidden="true"></i>
-      <Key type={demo ? "button" : undefined} class="dial" data-act="dial" aria-label={label("Dial")}><span></span></Key>
-      <Key type={demo ? "button" : undefined} class:list={["key", { shown: shown === 0 }]} {...agent(0)} aria-label={label("Agent Key 1")}></Key>
-      <Key type={demo ? "button" : undefined} class:list={["key", { shown: shown === 1 }]} {...agent(1)} aria-label={label("Agent Key 2")}></Key>
-      <Key type={demo ? "button" : undefined} class="stick" data-act="stick" aria-label={label("Stick")}><span></span></Key>
-      {[2, 3, 4, 5].map((i) => (
-        <Key type={demo ? "button" : undefined} class:list={["key", { shown: shown === i }]} {...agent(i)} aria-label={label(`Agent Key ${i + 1}`)}></Key>
-      ))}
+  <div class="pad" role="group" aria-label="A picture of the Codex Micro. The six clear keys light by what each Claude Code session is doing." style={`aspect-ratio:${cw}/${ch}`}>
+    <div class="stage" style={stage}>
+      <picture>
+        <source type="image/avif" srcset="/pad/pad-s.avif 840w, /pad/pad.avif 1440w" sizes="(max-width: 920px) min(122vw, 600px), 600px" />
+        <img class="pad-img" src="/pad/pad.webp" srcset="/pad/pad-s.webp 840w, /pad/pad.webp 1440w" sizes="(max-width: 920px) min(122vw, 600px), 600px" width="1440" height="1440" alt="" fetchpriority="high" draggable="false" />
+      </picture>
+      {demo && <i class="turns" style={`left:${map.dial[0]}%;top:${map.dial[1]}%;width:${map.dial[2]}%;height:${map.dial[3]}%`} data-turns></i>}
+      {demo && pushes.map((n) => <i class="push" style={piece(n)} data-push={n}></i>)}
+      {[0, 1, 2, 3, 4, 5].map((i) => <i class:list={["light", { shown: shown === i }]} style={light(i)} data-light={i} data-state={states[i] ?? "off"}></i>)}
+
+      <Key type={demo ? "button" : undefined} class="hit round" style={at("dial")} data-act="dial" aria-label={label("Dial")}></Key>
+      {[0, 1].map((i) => <Key type={demo ? "button" : undefined} class="hit" style={at(`a${i}` as Name)} {...agent(i)} aria-label={label(`Agent Key ${i + 1}`)}></Key>)}
+      <Key type={demo ? "button" : undefined} class="hit" style={at("stick")} data-act="stick" aria-label={label("Stick")}></Key>
+      {[2, 3, 4, 5].map((i) => <Key type={demo ? "button" : undefined} class="hit" style={at(`a${i}` as Name)} {...agent(i)} aria-label={label(`Agent Key ${i + 1}`)}></Key>)}
       {row3.map(([act, name]) => (
-        <Key type={demo ? "button" : undefined} class="key act" data-act={act} aria-label={label(name)}><Fragment set:html={icon(act)} /></Key>
+        <Key type={demo ? "button" : undefined} class="hit act" style={at(act)} data-act={act} aria-label={label(name)}><Fragment set:html={icon(act)} /></Key>
       ))}
-      <Key type={demo ? "button" : undefined} class="touch" data-act="touch" aria-label={label("Touch sensor")}><span></span></Key>
-      <Key type={demo ? "button" : undefined} class="key act wide" data-act="mic" aria-label={label("Mic")}><Fragment set:html={icon("mic")} /></Key>
-      <Key type={demo ? "button" : undefined} class="key act" data-act="send" aria-label={label("Codex key (Send)")}><Fragment set:html={icon("send")} /></Key>
+      <Key type={demo ? "button" : undefined} class="hit round touch" style={at("touch")} data-act="touch" aria-label={label("Touch sensor")}></Key>
+      <Key type={demo ? "button" : undefined} class="hit act" style={at("mic")} data-act="mic" aria-label={label("Mic")}><Fragment set:html={icon("mic")} /></Key>
+      <Key type={demo ? "button" : undefined} class="hit act" style={at("send")} data-act="send" aria-label={label("Codex key (Send)")}><Fragment set:html={icon("send")} /></Key>
     </div>
   </div>
   {demo && (
@@ -76,25 +103,53 @@ const row3 = [
     const act = (name: string) => root.querySelector<HTMLElement>(`[data-act="${name}"]`)!;
     const say = root.querySelector<HTMLElement>("[data-say]")!;
     const pause = root.querySelector<HTMLButtonElement>("[data-pause]")!;
-    const dial = root.querySelector<HTMLElement>(".dial span")!;
+    const lights = [...root.querySelectorAll<HTMLElement>("[data-light]")];
+    const turns = root.querySelector<HTMLElement>("[data-turns]")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let turn = 0;
+    // The pressed keys and the dial's turns are pictures too. They wait until the page has loaded.
+    const more = () => setTimeout(() => root.classList.add("ready"), 300);
+    if (document.readyState === "complete") more();
+    else addEventListener("load", more, { once: true });
 
     const get = (i: number) => keys[i].dataset.state as State;
     const set = (i: number, s: State) => {
-      keys[i].dataset.state = s;
-      if (s !== "off") root.style.setProperty("--last", `var(--l-${s === "needs-you" ? "amber" : s === "done" ? "green" : s === "failed" ? "red" : s === "working" ? "blue" : "white"})`);
+      keys[i].dataset.state = lights[i].dataset.state = s;
     };
-    const show = (i: number | null) => keys.forEach((k, j) => k.classList.toggle("shown", j === i));
+    const show = (i: number | null) => keys.forEach((k, j) => [k, lights[j]].forEach((el) => el.classList.toggle("shown", j === i)));
     const shownKey = () => keys.findIndex((k) => k.classList.contains("shown"));
     const press = (el: HTMLElement, ms = 180) => {
-      el.classList.add("down");
-      setTimeout(() => el.classList.remove("down"), ms);
+      const name = el.dataset.act ?? `a${el.dataset.ag}`;
+      const all = [el, root.querySelector(`[data-push="${name}"]`)];
+      all.forEach((x) => x?.classList.add("down"));
+      if (name === "dial") face(true);
+      setTimeout(() => {
+        all.forEach((x) => x?.classList.remove("down"));
+        if (name === "dial") face(false);
+      }, ms);
     };
     const tell = (text: string) => (say.textContent = text);
+    // The dial has 36 pictures, 10 degrees apart, and one pressed picture for each stop (every third).
+    // They sit in a sheet 8 wide and 6 high.
+    let frame = 0;
+    let goal = 0;
+    let spin = 0;
+    const face = (pressed: boolean) => {
+      const f = ((frame % 36) + 36) % 36;
+      const n = pressed && f % 3 === 0 ? 36 + f / 3 : f;
+      turns.style.backgroundPosition = `${((n % 8) / 7) * 100}% ${(Math.floor(n / 8) / 5) * 100}%`;
+    };
     const turnDial = (deg: number) => {
-      turn += deg;
-      dial.style.transform = `rotate(${turn}deg)`;
+      goal += deg / 10;
+      if (reduce) {
+        frame = goal;
+        return face(false);
+      }
+      clearInterval(spin);
+      spin = window.setInterval(() => {
+        frame += 1;
+        face(false);
+        if (frame >= goal) clearInterval(spin);
+      }, 45);
     };
     const key = (i: number) => `Key ${i + 1}, ${NAMES[i]},`;
 

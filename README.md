@@ -24,7 +24,10 @@ Run `bunx wrangler login` once first. Why it is set up this way: `docs/decisions
 
 - `src/pages/index.astro`: the page. Every claim on it comes from the MicroBridge README; change
   the README first, then the page.
-- `src/components/Pad.astro`: the drawing of the pad and its example. The sessions in it are made up.
+- `src/components/Pad.astro`: the picture of the pad and its example. The sessions in it are made up.
+- `tools/pad/`: our own 3D model of the pad and the renderer that makes `public/pad/` and
+  `src/pad-map.json` from it (`tools/pad/render.sh <work dir>`; needs a Mac with Swift, and uv).
+  No photo of the real pad is in the repo. See `docs/decisions.md`, D-007.
 - `src/site.ts`: the site's address, the repo, the author and the demo video, in one place.
 - `src/pages/og.astro`: the social card. `bun run build && bun run images` takes its picture into
   `public/og.png`, and the touch icon into `public/apple-touch-icon.png` (uses Google Chrome).

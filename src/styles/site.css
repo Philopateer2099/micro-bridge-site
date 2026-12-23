@@ -292,6 +292,7 @@ h2 {
 /* ---------- hero ---------- */
 
 .hero {
+  overflow-x: clip; /* the pad's shadow reaches past the edge of a phone */
   padding: clamp(40px, 7vw, 96px) 0 clamp(40px, 6vw, 72px);
 }
 
@@ -367,257 +368,176 @@ h1 em {
 
 /* ---------- the pad ---------- */
 
+@property --glow {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: #fff;
+}
+
 .pad-wrap {
-  /* The whole pad is about 6 keys wide, so a key is a sixth of the space it gets, at most 76px. */
   container-type: inline-size;
   width: 100%;
-  --u: min(76px, calc((100cqi - 4px) / 6));
-  --gap: calc(var(--u) * 0.14);
-  --last: var(--l-blue);
   margin: 0;
   display: grid;
   justify-items: center;
-  gap: 18px;
-  position: relative;
+  gap: 22px;
 }
 
-.pad-wrap::before {
-  /* The glow on the desk takes the color of the last light that changed. */
-  content: "";
-  position: absolute;
-  inset: 6% 8% 20%;
-  border-radius: 40%;
-  background: var(--last);
-  filter: blur(80px);
-  opacity: 0.16;
-  transition: background 1.2s;
-  z-index: -1;
-}
-
-/* The frosted case around the plate. */
-.case {
-  padding: calc(var(--u) * 0.36);
-  border-radius: calc(var(--u) * 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: linear-gradient(155deg, #ffffff 0%, #f1f3f4 42%, #dde1e4 100%);
-  box-shadow:
-    inset 0 2px 1px #fff,
-    inset 0 calc(var(--u) * -0.06) calc(var(--u) * 0.16) rgba(0, 0, 0, 0.1),
-    0 calc(var(--u) * 0.5) calc(var(--u) * 1) calc(var(--u) * -0.25) rgba(0, 0, 0, 0.85);
-}
-
-/* The plate: keys in a 4 by 4 grid, a screw in each corner. */
+/* The pad itself, edge to edge. The picture is larger: it also holds the shadow and the light on the desk. */
 .pad {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, var(--u));
-  grid-auto-rows: var(--u);
-  gap: var(--gap);
-  padding: calc(var(--u) * 0.4);
-  border-radius: calc(var(--u) * 0.34);
-  background: linear-gradient(180deg, #eef0f1 0%, #e2e5e7 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(0, 0, 0, 0.07),
-    inset 0 2px 5px rgba(0, 0, 0, 0.1),
-    0 0 0 calc(var(--u) * 0.05) rgba(255, 255, 255, 0.6);
+  width: min(100%, 490px);
 }
 
-.pad > * {
-  appearance: none;
-  margin: 0;
-  padding: 0;
-  font: inherit;
-  color: inherit;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.pad button {
-  cursor: pointer;
-}
-
-.screw {
+.stage {
   position: absolute;
-  width: calc(var(--u) * 0.15);
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #5d5f61, #1c1d1e 70%);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.2);
-}
-.screw:nth-child(1) { top: calc(var(--u) * 0.12); left: calc(var(--u) * 0.12); }
-.screw:nth-child(2) { top: calc(var(--u) * 0.12); right: calc(var(--u) * 0.12); }
-.screw:nth-child(3) { bottom: calc(var(--u) * 0.12); left: calc(var(--u) * 0.12); }
-.screw:nth-child(4) { bottom: calc(var(--u) * 0.12); right: calc(var(--u) * 0.12); }
-
-.key {
-  position: relative;
-  display: grid;
-  place-items: center;
-  border-radius: calc(var(--u) * 0.22);
-  color: #2a2b2d;
-  transition: transform 0.12s, box-shadow 0.12s, background 0.35s;
+  container-type: inline-size;
+  /* Its shadow reaches past the pad, over the caption: only the keys take clicks. */
+  pointer-events: none;
 }
 
-.key.wide {
-  grid-column: span 2;
+.stage > *,
+.pad-img {
+  position: absolute;
 }
 
-.key svg {
-  width: calc(var(--u) * 0.34);
-  height: auto;
+.stage > picture,
+.pad-img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
 }
 
-/* White command keys with a line icon. */
-.key.act {
-  border: 1px solid #d5d8db;
-  background: linear-gradient(180deg, #ffffff 0%, #f4f5f6 65%, #e8eaec 100%);
-  box-shadow:
-    0 calc(var(--u) * 0.05) 0 #cbcfd2,
-    0 calc(var(--u) * 0.08) calc(var(--u) * 0.14) rgba(0, 0, 0, 0.16),
-    inset 0 1px 0 #fff;
+.ready .turns {
+  background: image-set(url("/pad/dial.avif") type("image/avif"), url("/pad/dial.webp") type("image/webp")) 0 0 / 800% 600%;
 }
 
-.key.down,
-.dial.down span,
-.stick.down span,
-.touch.down span {
-  transform: translateY(2px) scale(0.96);
+.push {
+  opacity: 0;
+  /* Soft edges, so the piece melts into the picture under it. */
+  mask:
+    linear-gradient(90deg, transparent, #000 1cqi calc(100% - 1cqi), transparent) intersect,
+    linear-gradient(transparent, #000 1cqi calc(100% - 1cqi), transparent);
+  transition: opacity 0.09s;
 }
 
-.key.act.down {
-  box-shadow: 0 0 0 #cbcfd2, 0 1px 3px rgba(0, 0, 0, 0.14);
+.ready .push {
+  background-image: image-set(url("/pad/down.avif") type("image/avif"), url("/pad/down.webp") type("image/webp"));
 }
 
-/* Clear Agent Keys with a light under each. */
-.key[data-ag] {
-  --glow: #9aa1c9;
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(212, 217, 225, 0.55) 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(140, 150, 170, 0.14),
-    inset 0 calc(var(--u) * -0.08) calc(var(--u) * 0.12) rgba(110, 120, 145, 0.12),
-    0 calc(var(--u) * 0.04) calc(var(--u) * 0.1) rgba(0, 0, 0, 0.12);
+.push.down {
+  opacity: 1;
+  transition-duration: 0.04s;
 }
 
-.key[data-ag]::before {
-  content: "";
-  width: calc(var(--u) * 0.34);
+/* One light. The mask is what the model says that key's light reaches; the colour is the session's. */
+.light {
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--glow);
-  filter: blur(calc(var(--u) * 0.06));
-  opacity: 0.35;
-  transition: background 0.35s, opacity 0.35s, box-shadow 0.35s;
+  opacity: 1;
+  background: radial-gradient(
+    circle at 50% 42%,
+    color-mix(in srgb, var(--glow) 30%, #fff) 0%,
+    color-mix(in srgb, var(--glow) 52%, #fff) 6%,
+    color-mix(in srgb, var(--glow) 84%, #fff) 14%,
+    var(--glow) 24%
+  );
+  mask: image-set(url("/pad/light.avif") type("image/avif"), url("/pad/light.webp") type("image/webp")) var(--sx) var(--sy) / 300% 200%;
+  transition: --glow 0.35s, opacity 0.35s;
 }
 
-.key[data-state="idle"] {
-  --glow: #fff;
+.light[data-state="off"] {
+  opacity: 0;
 }
-.key[data-state="working"] {
+.light[data-state="idle"] {
+  --glow: #fffdf8;
+}
+.light[data-state="working"] {
   --glow: var(--l-blue);
 }
-.key[data-state="needs-you"] {
+.light[data-state="needs-you"] {
   --glow: var(--l-amber);
 }
-.key[data-state="done"] {
+.light[data-state="done"] {
   --glow: var(--l-green);
 }
-.key[data-state="failed"] {
+.light[data-state="failed"] {
   --glow: var(--l-red);
 }
 
-.key[data-ag]:not([data-state="off"]) {
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in srgb, var(--glow) 60%, #fff) 0%,
-    color-mix(in srgb, var(--glow) 24%, rgba(255, 255, 255, 0.8)) 55%,
-    rgba(226, 230, 236, 0.75) 100%
-  );
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
-    0 0 calc(var(--u) * 0.42) color-mix(in srgb, var(--glow) 55%, transparent),
-    0 calc(var(--u) * 0.04) calc(var(--u) * 0.1) rgba(0, 0, 0, 0.12);
+.light.shown:not([data-state="off"]) {
+  animation: breathe-light 2.4s ease-in-out infinite;
 }
 
-.key[data-ag]:not([data-state="off"])::before {
-  opacity: 1;
-  box-shadow: 0 0 calc(var(--u) * 0.3) var(--glow);
-}
-
-/* White light on a white key: show it as a bright cap with a lavender light, as on the pad. */
-.key[data-state="idle"]::before {
-  background: #b7bde4;
-}
-.key[data-state="idle"] {
-  background: radial-gradient(circle at 50% 50%, #fff 0%, #fff 50%, rgba(236, 239, 245, 0.95) 100%);
-  box-shadow:
-    inset 0 0 0 1px #fff,
-    0 0 calc(var(--u) * 0.4) rgba(255, 255, 255, 0.9),
-    0 calc(var(--u) * 0.04) calc(var(--u) * 0.1) rgba(0, 0, 0, 0.12);
-}
-
-.key.shown {
-  animation: breathe 2.4s ease-in-out infinite;
-}
-
-@keyframes breathe {
+@keyframes breathe-light {
   50% {
-    filter: saturate(0.55) brightness(0.9);
+    opacity: 0.45;
   }
 }
 
-.dial,
-.stick,
-.touch {
-  display: grid;
-  place-items: center;
-  background: none;
+/* The buttons are see-through: the picture shows the key, they take the click and the focus. */
+.hit {
+  appearance: none;
+  margin: 0;
+  padding: 0;
   border: 0;
+  background: none;
+  color: #17181a;
+  border-radius: 24%;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* The dial: a white knob whose top is cut on a slant. */
-.dial span {
-  width: calc(var(--u) * 0.92);
-  aspect-ratio: 1;
+button.hit {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hit.round {
   border-radius: 50%;
-  background: linear-gradient(135deg, #ffffff 0%, #f6f7f8 45%, #c3c8cd 47%, #dde1e5 62%, #eef0f2 100%);
-  box-shadow:
-    0 calc(var(--u) * 0.06) calc(var(--u) * 0.12) rgba(0, 0, 0, 0.28),
-    inset 0 0 0 1px rgba(0, 0, 0, 0.06),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.08);
-  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-/* The stick: a black cap in a dashed square. */
-.stick {
-  margin: 7%;
-  border-radius: calc(var(--u) * 0.16);
-  border: 1.5px dashed #2f3133;
-  background: rgba(255, 255, 255, 0.35);
+.hit[data-act="mic"] {
+  border-radius: 12% / 24%;
 }
 
-.stick span {
-  width: calc(var(--u) * 0.62);
-  aspect-ratio: 1;
+.hit:focus-visible {
+  outline: 2.5px solid #fff;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px var(--l-blue);
+  z-index: 1;
+}
+
+.hit svg {
+  position: absolute;
+  width: 5cqi;
+  height: auto;
+  /* Lying on the cap, so a little shorter than tall. */
+  transform: translate(-50%, -50%) scaleY(0.94);
+  transition: transform 0.06s;
+}
+
+.hit.down svg {
+  transform: translate(-50%, calc(-50% + 0.5cqi)) scaleY(0.94);
+}
+
+.touch::after {
+  content: "";
+  position: absolute;
+  inset: 21%;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #4a4b4d, #0b0b0c 68%);
-  box-shadow: 0 calc(var(--u) * 0.05) calc(var(--u) * 0.1) rgba(0, 0, 0, 0.45);
-  transition: transform 0.12s;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 14px 2px rgba(255, 255, 255, 0.6);
+  opacity: 0;
+  transition: opacity 0.25s;
 }
 
-/* The touch sensor: a flat black circle in a white ring. */
-.touch span {
-  width: calc(var(--u) * 0.44);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #2b2b2d, #050505 70%);
-  box-shadow:
-    0 0 0 calc(var(--u) * 0.07) #f7f8f9,
-    0 0 0 calc(var(--u) * 0.07 + 1px) #cfd3d6,
-    0 calc(var(--u) * 0.04) calc(var(--u) * 0.1) rgba(0, 0, 0, 0.2);
-  transition: transform 0.12s;
+.touch.down::after {
+  opacity: 1;
+  transition-duration: 0.04s;
 }
 
 .readout {
+  position: relative; /* above the pad's shadow */
   display: flex;
   align-items: center;
   gap: 12px;
@@ -821,6 +741,12 @@ h2 {
   border-radius: 10px;
   background: radial-gradient(circle at 50% 50%, #fff 0%, var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000) 100%);
   box-shadow: 0 0 24px -2px var(--c);
+}
+
+@keyframes breathe {
+  50% {
+    filter: saturate(0.55) brightness(0.9);
+  }
 }
 
 .lamp.pulse {
